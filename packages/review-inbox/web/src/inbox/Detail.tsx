@@ -16,7 +16,13 @@ import { Track } from "../shared/track/Track.tsx";
 import { BLANK_AFTER, flagFor, stopOf, stopsFor } from "../shared/stage.tsx";
 import { Priority, Rule, State, Tag } from "../shared/chips.tsx";
 import { Occurrences, FindingInformation } from "../shared/Occurrences.tsx";
-import { occurrenceList, saveOccurrenceState, type Where } from "./api.ts";
+import {
+  occurrenceList,
+  patchFinding,
+  saveOccurrenceState,
+  type Where,
+} from "./api.ts";
+import { Fixes } from "./Fixes.tsx";
 import { Chunks } from "../shared/chunk/Chunk.tsx";
 import { AUTHORSHIP_SAYS, type Finding } from "../shared/domain.ts";
 import type { PanelAt } from "./FilePanel.tsx";
@@ -445,8 +451,17 @@ export function Detail({
           </div>
         </section>
 
+        {finding.record && where && (
+          <div className="min-w-0 max-w-[680px] @[900px]:col-start-1">
+            <Fixes
+              record={finding.record}
+              save={(patch) => patchFinding(where, finding.record!, patch)}
+            />
+          </div>
+        )}
+
         {comment && (
-          <div className="min-w-0 max-w-[680px] @[900px]:col-start-1 @[900px]:row-start-2">
+          <div className="min-w-0 max-w-[680px] @[900px]:col-start-1">
             {comment}
           </div>
         )}

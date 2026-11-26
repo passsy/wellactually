@@ -8,6 +8,21 @@ Use the repo and target supplied by the review card or tracking.json. Otherwise 
 Read get_finding and list_occurrences for each selected finding, including its rules, evidence, assessments, user verdict, notes and existing work links. For an accepted queue, select state:open and verdict:accepted. Explicit user selections also authorize their named findings. Preserve tolerated, rejected, undecided and unrelated findings unless selected by the user.
 Confirm the current source and the full linked principle advice with get_principle before editing. Honor user notes and current requirements. If deployment facts or source disprove the claim, record that assessment and close with reason:disproven rather than inventing a fix. Preserve the user's verdict.
 
+## Follow the route and the fix
+
+Work on the accepted fix (`acceptedAt` set), else the recommended one, else your own choice, and honor the user's note over all of them.
+Then act on the finding's `route`:
+- `this-change` or no route: fix it in the reviewed change, as below.
+- `issue`: open an issue in the reviewed repository that names the defect, its locations and the chosen fix.
+  Link it on the finding with kind `issue` and leave the finding open.
+  Do not change code for it.
+- `follow-up-pr`: start a subagent, if your host has one, to make the fix on its own branch and open a follow-up pull request; otherwise do it yourself after the reviewed change, never inside it.
+  Link the pull request with kind `pr`, and close the finding as resolved only once that pull request is merged.
+
+Opening an issue or a pull request is outward-facing.
+Do it when the user asked for these findings to be fixed or authorized it in the session; otherwise ask once.
+Anyone may accept a fix or change the route through update_finding, including you on the user's request or when working alone.
+
 ## Apply and verify
 
 Make the smallest complete fix in the product checkout. Run the relevant behavior tests and the project's required checks using its existing runtime. Record the commands, results and any limits. Do not claim completion from a commit message, an absent review result or an unrun test.

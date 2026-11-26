@@ -8,12 +8,14 @@ import type {
   Closure,
   RuleLink,
   RecordLink,
+  Fix,
   EvidenceEntry,
   Assessment,
   OccurrenceLocation,
   RecordBase,
   OccurrenceSummary,
 } from "./model/records.mts";
+import { ROUTES } from "./model/records.mts";
 import { PRIORITY } from "./model/types.mts";
 import { targetPaths, repoRelative, headCommit } from "./store/paths.mts";
 import type { TargetPaths } from "./store/paths.mts";
@@ -104,6 +106,23 @@ function rules(value: unknown): RuleLink[] {
       ...(entry.note === undefined ? {} : { note: str(entry, "note") }),
     }),
   );
+}
+function fixes(value: unknown): Fix[] {
+  const result = array(value, (entry) => {
+    const acceptedAt =
+      entry.acceptedAt == null ? undefined : str(entry, "acceptedAt");
+    if (acceptedAt !== undefined && !Number.isFinite(Date.parse(acceptedAt)))
+      throw new InputError("fixes.acceptedAt must be a timestamp or null");
+    return {
+      id: identified(entry, "F"),
+      description: str(entry, "description"),
+      ...(entry.recommended === true ? { recommended: true } : {}),
+      ...(acceptedAt ? { acceptedAt } : {}),
+    };
+  });
+  if (result.filter((f) => f.recommended).length > 1)
+    throw new InputError("Recommend at most one fix");
+  return result;
 }
 function evidence(value: unknown): EvidenceEntry[] {
   return array(value, (entry) => ({
@@ -264,6 +283,8 @@ const findingFields = [
   "priority",
   "tags",
   "note",
+  "fixes",
+  "route",
   "origins",
   "metadata",
 ];
@@ -335,6 +356,13 @@ function apply<T extends FindingRecord | OccurrenceRecord>(
       case "note":
         if (value === null) delete (result as FindingRecord).note;
         else (result as FindingRecord).note = optionalText(patch, key)!;
+        break;
+      case "fixes":
+        (result as FindingRecord).fixes = fixes(value);
+        break;
+      case "route":
+        if (value === null) delete (result as FindingRecord).route;
+        else (result as FindingRecord).route = enumValue(value, ROUTES, key);
         break;
       case "origins":
         (result as FindingRecord).origins = array(value, (entry) => ({
@@ -497,6 +525,12 @@ export function mergeFindingRecords(raw: unknown, repo: string): FindingRecord {
       links: entries(records.flatMap(f=>f.links)), tags: union(records.flatMap(f=>f.tags)),
       priority: PRIORITY.find(level=>records.some(f=>f.priority===level))!,
       ...(records.some(f=>f.note) ? {note:records.find(f=>f.note)!.note} : {}),
+      ...(records.some(f=>f.fixes?.length) ? {fixes:entries(records.flatMap(f=>f.fixes??[])).map((fix,i,all)=>{
+        // Each merged finding may have recommended one; the surviving finding's pick wins.
+        const {recommended,...rest}=fix;
+        return recommended && all.findIndex(f=>f.recommended)===i ? fix : rest;
+      })} : {}),
+      ...(records.some(f=>f.route) ? {route:records.find(f=>f.route)!.route} : {}),
       ...(records.some(f=>f.reportedAt) ? {reportedAt:records.flatMap(f=>f.reportedAt?[f.reportedAt]:[]).sort()[0]} : {}),
     };
     const merged = {...mutation(into, patch, {...args,expectedRevision:into.revision}), ...patch};

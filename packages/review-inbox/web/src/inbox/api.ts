@@ -347,3 +347,21 @@ export async function saveOccurrenceState(
     }),
   });
 }
+/** A revision-checked patch of the finding record, as the human. */
+export async function patchFinding(
+  where: Where,
+  record: import("../../../model/records.mts").FindingRecord,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  await api("/api/tools/update_finding", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      ...where,
+      id: record.id,
+      expectedRevision: record.revision,
+      actor: "human",
+      patch,
+    }),
+  });
+}

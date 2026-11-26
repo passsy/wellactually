@@ -1077,3 +1077,85 @@ test("an occurrence keeps a title of its own, which can be changed and cleared",
     "Classes lack documentation",
   );
 });
+
+test("a finding carries alternative fixes and a route, which anyone can set, accept and clear", async () => {
+  const { zodSchema } = await import("../../review-inbox/zod-schema.mts");
+  const { CRUD_TOOLS } = await import("../../review-inbox/crud-tools.mts");
+  const at = setup();
+  const created = createFindingRecord(
+    {
+      ...at,
+      finding: {
+        title: "Loop skips nothing",
+        route: "this-change",
+        fixes: [
+          { description: "Use a `for` loop starting at index 1" },
+          { description: "Use an iterator", recommended: true },
+        ],
+      },
+    },
+    at.repo,
+  );
+  expect(created.route).toBe("this-change");
+  expect(created.fixes!.map((f) => f.id)).toHaveLength(2);
+  expect(created.fixes![1]!.recommended).toBe(true);
+
+  // An agent accepts on the user's behalf and moves the work to an issue.
+  const accepted = updateFindingRecord(
+    {
+      ...at,
+      id: created.id,
+      expectedRevision: created.revision,
+      patch: {
+        route: "issue",
+        fixes: created.fixes!.map((f, i) =>
+          i === 1 ? { ...f, acceptedAt: "2026-11-26T10:00:00Z" } : f,
+        ),
+      },
+    },
+    at.repo,
+  );
+  expect(accepted.route).toBe("issue");
+  expect(accepted.fixes![1]!.acceptedAt).toBe("2026-11-26T10:00:00Z");
+  expect(accepted.fixes![1]!.id).toBe(created.fixes![1]!.id);
+
+  const cleared = updateFindingRecord(
+    { ...at, id: created.id, expectedRevision: accepted.revision, patch: { route: null } },
+    at.repo,
+  );
+  expect(cleared.route).toBeUndefined();
+
+  expect(() =>
+    updateFindingRecord(
+      { ...at, id: created.id, expectedRevision: cleared.revision, patch: { route: "later" } },
+      at.repo,
+    ),
+  ).toThrow("route must be one of");
+  expect(() =>
+    updateFindingRecord(
+      {
+        ...at,
+        id: created.id,
+        expectedRevision: cleared.revision,
+        patch: {
+          fixes: [
+            { description: "A", recommended: true },
+            { description: "B", recommended: true },
+          ],
+        },
+      },
+      at.repo,
+    ),
+  ).toThrow("at most one");
+
+  // The MCP schema accepts clearing the route.
+  const update = CRUD_TOOLS.find((t) => t.name === "update_finding")!;
+  expect(
+    zodSchema(update.inputSchema).safeParse({
+      target: "review",
+      id: "G1",
+      expectedRevision: 1,
+      patch: { route: null, fixes: [{ description: "x", acceptedAt: null }] },
+    }).success,
+  ).toBe(true);
+});
