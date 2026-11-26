@@ -352,8 +352,8 @@ export async function patchFinding(
   where: Where,
   record: import("../../../model/records.mts").FindingRecord,
   patch: Record<string, unknown>,
-): Promise<void> {
-  await api("/api/tools/update_finding", {
+): Promise<import("../../../model/records.mts").FindingRecord> {
+  return api("/api/tools/update_finding", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({

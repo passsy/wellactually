@@ -455,7 +455,7 @@ export function Detail({
           <div className="min-w-0 max-w-[680px] @[900px]:col-start-1">
             <Fixes
               record={finding.record}
-              save={(patch) => patchFinding(where, finding.record!, patch)}
+              save={(record, patch) => patchFinding(where, record, patch)}
             />
           </div>
         )}

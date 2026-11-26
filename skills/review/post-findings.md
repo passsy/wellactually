@@ -58,6 +58,14 @@ Where the note disagrees with the finding, the note wins, because the user read 
 Rewrite it like the rest of the body: a note written for whoever fixes it can still name local IDs or proofs, and those stay out.
 When a note is unclear or asks for something you cannot tell how to say, ask the user before posting.
 
+The remedy comes from the finding's `fixes`.
+Use the `acceptedFix`, else the `recommendedFix`, as the remedy, with its inline code or diff as a `suggestion` block where it is a change to the commented lines.
+With no fix chosen, offer the alternatives briefly, best first.
+Leave out alternatives the user did not choose once an `acceptedFix` exists.
+The `route` tells the author whether it blocks this pull request.
+For `follow-up-pr` say it can land in a follow-up pull request, and for `issue` say it does not block and link the issue once it exists.
+Say nothing for `this-change`, which is what a review comment means anyway.
+
 ```markdown
 **<headline>**
 

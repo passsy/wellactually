@@ -17,18 +17,26 @@ const ROUTE_LABELS: [Route, string][] = [
  * where. The accepted fix is the plan whichever route carries it.
  */
 export function Fixes({
-  record,
+  record: given,
   save,
 }: {
   record: FindingRecord;
-  save: (patch: Record<string, unknown>) => Promise<void>;
+  save: (
+    record: FindingRecord,
+    patch: Record<string, unknown>,
+  ) => Promise<FindingRecord>;
 }) {
   const [saving, setSaving] = useState(false),
-    [error, setError] = useState<string | null>(null);
+    [error, setError] = useState<string | null>(null),
+    [saved, setSaved] = useState<FindingRecord | null>(null);
+  // The live refresh lags a save, so a second click must build on what the save returned.
+  const record =
+    saved?.id === given.id && saved.revision > given.revision ? saved : given;
   const run = (patch: Record<string, unknown>) => {
     setSaving(true);
     setError(null);
-    void save(patch)
+    void save(record, patch)
+      .then(setSaved)
       .catch((why: unknown) =>
         setError(why instanceof Error ? why.message : String(why)),
       )
@@ -47,7 +55,13 @@ export function Fixes({
               key={route}
               type="button"
               size="sm"
-              variant={record.route === route ? "secondary" : "ghost"}
+              variant="ghost"
+              // The held-tag tone: the one way this page already says "picked".
+              className={
+                record.route === route
+                  ? "bg-todo/12 text-todo hover:bg-todo/20 hover:text-todo"
+                  : ""
+              }
               aria-pressed={record.route === route}
               disabled={saving}
               onClick={() =>
@@ -81,7 +95,13 @@ export function Fixes({
               <Button
                 type="button"
                 size="sm"
-                variant={record.acceptedFix === fix.id ? "secondary" : "outline"}
+                variant="outline"
+                // The resolved-occurrence tone, so accepted reads as settled.
+                className={
+                  record.acceptedFix === fix.id
+                    ? "border-done/40 bg-done/10 text-done hover:bg-done/20 hover:text-done"
+                    : ""
+                }
                 aria-pressed={record.acceptedFix === fix.id}
                 disabled={saving}
                 onClick={() =>
