@@ -16,10 +16,11 @@ Missing Well Actually MCP is a blocker; do not fall back to files.
 
 IDs use a caller-selected `prefix` letter and an ascending number per letter within the review, e.g. `G1`, `G2`, `T1`. Pass `prefix` on creation (default `G` for findings, `O` for occurrences). Use the returned ID everywhere; do not invent display aliases.
 
-Call create_finding with finding:{title,description,rules:[{id}],priority,tags,fixes,route,origins:[{run,source,unit}],evidence:[]} and a stable idempotencyKey derived from run and worker source. The restricted reviewer gateway supplies origins and scope; pass its required idempotencyKey but no repo/target/run/unit.
+Call create_finding with finding:{title,description,rules:[{id}],priority,tags,fixes,recommendedFix,route,origins:[{run,source,unit}],evidence:[]} and a stable idempotencyKey derived from run and worker source. The restricted reviewer gateway supplies origins and scope; pass its required idempotencyKey but no repo/target/run/unit.
 The description explains the shared defect and remedy. Multiple linked rules can support the claim. Evidence entries have kind source/reasoning/test, polarity supports/contradicts, a description and artifact references. Each entry receives a stable ID. A source-observable rule violation is a finding without needing a test.
 `fixes` are alternative code changes, each `{description}` in Markdown with inline code or a diff fence, e.g. "Use a `for` loop starting at index 1" and "Use an iterator".
-When there are several, mark the best one `recommended: true`.
+Fixes get the ids F1, F2, … in order, so `recommendedFix: "F2"` can name the best one in the same call.
+Change `recommendedFix` whenever a better fix comes up, adding that fix first if it is new.
 `route` says where the work lands: `this-change` (fix it before this change merges), `follow-up-pr` (a separate pull request after it) or `issue` (track it).
 Set route on nearly every finding.
 Choose it by what the change should carry, not by the scope tag: a pre-existing defect the change makes worse can belong in this change, and an introduced nit can be worth only an issue.

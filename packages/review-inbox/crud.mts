@@ -108,21 +108,13 @@ function rules(value: unknown): RuleLink[] {
   );
 }
 function fixes(value: unknown): Fix[] {
-  const result = array(value, (entry) => {
-    const acceptedAt =
-      entry.acceptedAt == null ? undefined : str(entry, "acceptedAt");
-    if (acceptedAt !== undefined && !Number.isFinite(Date.parse(acceptedAt)))
-      throw new InputError("fixes.acceptedAt must be a timestamp or null");
-    return {
-      id: identified(entry, "F"),
-      description: str(entry, "description"),
-      ...(entry.recommended === true ? { recommended: true } : {}),
-      ...(acceptedAt ? { acceptedAt } : {}),
-    };
-  });
-  if (result.filter((f) => f.recommended).length > 1)
-    throw new InputError("Recommend at most one fix");
-  return result;
+  const given = array(value, (entry) => ({
+    id: entry.id === undefined ? undefined : validId(str(entry, "id")),
+    description: str(entry, "description"),
+  }));
+  // Short ids so recommendedFix and acceptedFix can name a fix in the same call.
+  let next = Math.max(0, ...given.map((f) => Number(/^F(\d+)$/.exec(f.id ?? "")?.[1] ?? 0)));
+  return given.map((f) => ({ ...f, id: f.id ?? `F${++next}` }));
 }
 function evidence(value: unknown): EvidenceEntry[] {
   return array(value, (entry) => ({
@@ -284,6 +276,8 @@ const findingFields = [
   "tags",
   "note",
   "fixes",
+  "recommendedFix",
+  "acceptedFix",
   "route",
   "origins",
   "metadata",
@@ -360,6 +354,11 @@ function apply<T extends FindingRecord | OccurrenceRecord>(
       case "fixes":
         (result as FindingRecord).fixes = fixes(value);
         break;
+      case "recommendedFix":
+      case "acceptedFix":
+        if (value === null) delete (result as FindingRecord)[key];
+        else (result as FindingRecord)[key] = validId(str(patch, key));
+        break;
       case "route":
         if (value === null) delete (result as FindingRecord).route;
         else (result as FindingRecord).route = enumValue(value, ROUTES, key);
@@ -404,6 +403,12 @@ function apply<T extends FindingRecord | OccurrenceRecord>(
         break;
     }
   }
+  if (isFinding)
+    for (const key of ["recommendedFix", "acceptedFix"] as const) {
+      const id = (result as FindingRecord)[key];
+      if (id && !(result as FindingRecord).fixes?.some((f) => f.id === id))
+        throw new InputError(`${key} ${id} names no fix on this finding; set it to an existing fix id or null`);
+    }
   if (!isFinding && !readRecord(p, (result as OccurrenceRecord).findingId))
     throw new InputError("The occurrence's finding does not exist");
   checkState(result, p);
@@ -525,11 +530,10 @@ export function mergeFindingRecords(raw: unknown, repo: string): FindingRecord {
       links: entries(records.flatMap(f=>f.links)), tags: union(records.flatMap(f=>f.tags)),
       priority: PRIORITY.find(level=>records.some(f=>f.priority===level))!,
       ...(records.some(f=>f.note) ? {note:records.find(f=>f.note)!.note} : {}),
-      ...(records.some(f=>f.fixes?.length) ? {fixes:entries(records.flatMap(f=>f.fixes??[])).map((fix,i,all)=>{
-        // Each merged finding may have recommended one; the surviving finding's pick wins.
-        const {recommended,...rest}=fix;
-        return recommended && all.findIndex(f=>f.recommended)===i ? fix : rest;
-      })} : {}),
+      // The surviving finding's fixes keep their ids, so only its picks still name the right fix.
+      ...(records.some(f=>f.fixes?.length) ? {fixes:entries(records.flatMap(f=>f.fixes??[]))} : {}),
+      ...(into.recommendedFix ? {recommendedFix:into.recommendedFix} : {}),
+      ...(into.acceptedFix ? {acceptedFix:into.acceptedFix} : {}),
       ...(records.some(f=>f.route) ? {route:records.find(f=>f.route)!.route} : {}),
       ...(records.some(f=>f.reportedAt) ? {reportedAt:records.flatMap(f=>f.reportedAt?[f.reportedAt]:[]).sort()[0]} : {}),
     };

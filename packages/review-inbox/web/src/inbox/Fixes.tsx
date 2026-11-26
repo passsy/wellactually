@@ -1,9 +1,5 @@
 import { useState } from "react";
-import type {
-  Fix,
-  FindingRecord,
-  Route,
-} from "../../../model/records.mts";
+import type { FindingRecord, Route } from "../../../model/records.mts";
 import { Button } from "../components/ui/button.tsx";
 import { Markdown } from "../shared/markdown/Markdown.tsx";
 import { State } from "../shared/chips.tsx";
@@ -38,15 +34,6 @@ export function Fixes({
       )
       .finally(() => setSaving(false));
   };
-  // One accepted fix at a time: accepting another replaces it.
-  const accept = (fix: Fix) =>
-    run({
-      fixes: (record.fixes ?? []).map(({ acceptedAt, ...rest }) =>
-        rest.id === fix.id && !acceptedAt
-          ? { ...rest, acceptedAt: new Date().toISOString() }
-          : rest,
-      ),
-    });
   return (
     <section
       aria-label="Fixes"
@@ -84,7 +71,7 @@ export function Fixes({
           {record.fixes!.map((fix) => (
             <li key={fix.id} className="flex items-start gap-3 px-5 py-4">
               <div className="min-w-0 flex-1">
-                {fix.recommended && (
+                {record.recommendedFix === fix.id && (
                   <div className="mb-2">
                     <State>Recommended</State>
                   </div>
@@ -94,13 +81,16 @@ export function Fixes({
               <Button
                 type="button"
                 size="sm"
-                variant={fix.acceptedAt ? "secondary" : "outline"}
-                aria-pressed={!!fix.acceptedAt}
-                title={fix.acceptedAt}
+                variant={record.acceptedFix === fix.id ? "secondary" : "outline"}
+                aria-pressed={record.acceptedFix === fix.id}
                 disabled={saving}
-                onClick={() => accept(fix)}
+                onClick={() =>
+                  run({
+                    acceptedFix: record.acceptedFix === fix.id ? null : fix.id,
+                  })
+                }
               >
-                {fix.acceptedAt ? "Accepted" : "Accept"}
+                {record.acceptedFix === fix.id ? "Accepted" : "Accept"}
               </Button>
             </li>
           ))}

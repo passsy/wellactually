@@ -26,7 +26,7 @@ For kind principle, load only the claimed full advice with get_principle, read i
 Detector hits in plan.json are hypotheses to confirm or dismiss.
 Do not limit review to blockers; keep supported P3/P4 advice.
 
-As soon as an issue is established, call create_finding with finding:{title,description,rules:[{id}],priority,tags,fixes,route,evidence:[{kind:"source",polarity:"supports",description,artifacts:[]}]} and a stable idempotencyKey `<item id>:<index>`. The gateway supplies the run, source and unit.
+As soon as an issue is established, call create_finding with finding:{title,description,rules:[{id}],priority,tags,fixes,recommendedFix,route,evidence:[{kind:"source",polarity:"supports",description,artifacts:[]}]} and a stable idempotencyKey `<item id>:<index>`. The gateway supplies the run, source and unit.
 Record independently addressable instances with create_occurrence and occurrence:{findingId,title,description?,locations:[{file,line,endLine?,note?}]}. Several ranges can jointly describe one defect. Use a stable occurrence idempotencyKey or query list_occurrences before retrying creation after lease recovery.
 Source discoveries have no linked rules.
 If the issue your principle raises is already filed in this run, cite that finding's ID in findings instead of filing it again; completing the item attaches your principle to it.

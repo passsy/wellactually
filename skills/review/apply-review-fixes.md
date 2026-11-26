@@ -10,7 +10,7 @@ Confirm the current source and the full linked principle advice with get_princip
 
 ## Follow the route and the fix
 
-Work on the accepted fix (`acceptedAt` set), else the recommended one, else your own choice, and honor the user's note over all of them.
+Work on the finding's `acceptedFix`, else its `recommendedFix`, else your own choice, and honor the user's note over all of them.
 Then act on the finding's `route`:
 - `this-change` or no route: fix it in the reviewed change, as below.
 - `issue`: open an issue in the reviewed repository that names the defect, its locations and the chosen fix.
@@ -21,7 +21,7 @@ Then act on the finding's `route`:
 
 Opening an issue or a pull request is outward-facing.
 Do it when the user asked for these findings to be fixed or authorized it in the session; otherwise ask once.
-Anyone may accept a fix or change the route through update_finding, including you on the user's request or when working alone.
+Anyone may set `acceptedFix`, `recommendedFix` or `route` through update_finding, including you on the user's request or when working alone.
 
 ## Apply and verify
 

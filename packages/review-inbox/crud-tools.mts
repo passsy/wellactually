@@ -101,20 +101,21 @@ const finding = {
           description:
             "Markdown for one alternative code change, with inline code or a diff fence, e.g. \"Iterate with `for (var i = 1; …)`\".",
         },
-        recommended: {
-          type: "boolean",
-          description: "The pick among several fixes. At most one.",
-        },
-        acceptedAt: {
-          type: ["string", "null"],
-          description:
-            "ISO timestamp when a human, or an agent working for one, chose this fix. Null clears it.",
-        },
       },
       ["description"],
     ),
     description:
-      "Alternative ways to change the code, recommended one marked when there are several. Where the work lands is route, not a fix.",
+      "Alternative ways to change the code. Ids default to F1, F2, … in order. Where the work lands is route, not a fix.",
+  },
+  recommendedFix: {
+    type: ["string", "null"],
+    description:
+      "Id of the fix you would pick. Change it whenever a better fix comes up. Null clears it.",
+  },
+  acceptedFix: {
+    type: ["string", "null"],
+    description:
+      "Id of the fix chosen by the user, or by you on their request or when working alone. Null clears it.",
   },
   route: {
     anyOf: [
@@ -179,7 +180,7 @@ function tool(
 export const CRUD_TOOLS: Tool[] = [
   tool(
     "create_finding",
-    "Create a finding with a headline title naming the defect or the change needed, and a description for the author whose first sentence says what breaks, with detail in descending importance and the remedy last. Length follows the argument: a one-line fix is one line. Put the scope (introduced, newly-exposed, incomplete-fix, pre-existing, current) in tags. Offer alternative fixes, recommending one when there are several, and set route to where the work should land. Keep investigation detail in evidence/assessments and locations on occurrences. No candidate kind or verification status. User verdict, reportedAt, evidence, assessments, links and lifecycle are independent. Add separately addressable occurrences with create_occurrence. Optional idempotencyKey makes retries return the original record.",
+    "Create a finding with a headline title naming the defect or the change needed, and a description for the author whose first sentence says what breaks, with detail in descending importance and the remedy last. Length follows the argument: a one-line fix is one line. Put the scope (introduced, newly-exposed, incomplete-fix, pre-existing, current) in tags. Offer alternative fixes, set recommendedFix when there are several, and set route to where the work should land. Keep investigation detail in evidence/assessments and locations on occurrences. No candidate kind or verification status. User verdict, reportedAt, evidence, assessments, links and lifecycle are independent. Add separately addressable occurrences with create_occurrence. Optional idempotencyKey makes retries return the original record.",
     { finding: entry(finding, ["title"]), prefix, idempotencyKey: string },
     ["finding"],
     createFindingRecord,

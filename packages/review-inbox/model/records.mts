@@ -64,13 +64,10 @@ export interface RecordBase {
  * the work lands is the finding's route, not part of the fix.
  */
 export interface Fix {
+  /** F1, F2, … within the finding, unless the caller names it. */
   id: string;
   /** Markdown with inline code or a diff fence. */
   description: string;
-  /** The reviewer's pick among several. At most one per finding. */
-  recommended?: boolean;
-  /** When a human or an agent chose this fix. */
-  acceptedAt?: string;
 }
 /** Where the work for a finding lands: in the reviewed change, a follow-up pull request, or an issue. */
 export const ROUTES = ["this-change", "follow-up-pr", "issue"] as const;
@@ -89,6 +86,10 @@ export interface FindingRecord extends RecordBase {
   note?: string;
   /** Alternative fixes. Absent on findings written before fixes existed. */
   fixes?: Fix[];
+  /** The id of the fix the reviewer would pick. On the finding, so there is only ever one. */
+  recommendedFix?: string;
+  /** The id of the fix a human, or an agent for one, chose. */
+  acceptedFix?: string;
   /**
    * Where the work lands. The reviewer suggests it and a human or agent may
    * change it. Independent of the scope tags: a pre-existing defect can belong
