@@ -21,10 +21,11 @@ export function Fixes({
   save,
 }: {
   record: FindingRecord;
-  save: (
+  /** Absent where the finding cannot be changed: the picks show, the buttons do not work. */
+  save?: ((
     record: FindingRecord,
     patch: Record<string, unknown>,
-  ) => Promise<FindingRecord>;
+  ) => Promise<FindingRecord>) | undefined;
 }) {
   const [saving, setSaving] = useState(false),
     [error, setError] = useState<string | null>(null),
@@ -33,6 +34,7 @@ export function Fixes({
   const record =
     saved?.id === given.id && saved.revision > given.revision ? saved : given;
   const run = (patch: Record<string, unknown>) => {
+    if (!save) return;
     setSaving(true);
     setError(null);
     void save(record, patch)
@@ -63,7 +65,7 @@ export function Fixes({
                   : ""
               }
               aria-pressed={record.route === route}
-              disabled={saving}
+              disabled={saving || !save}
               onClick={() =>
                 run({ route: record.route === route ? null : route })
               }
@@ -103,7 +105,7 @@ export function Fixes({
                     : ""
                 }
                 aria-pressed={record.acceptedFix === fix.id}
-                disabled={saving}
+                disabled={saving || !save}
                 onClick={() =>
                   run({
                     acceptedFix: record.acceptedFix === fix.id ? null : fix.id,

@@ -14,6 +14,7 @@ import { Button } from "../components/ui/button.tsx";
 
 import { ruleUrl } from "../shared/rule-url.ts";
 import { Occurrences, FindingInformation } from "../shared/Occurrences.tsx";
+import { Fixes } from "../inbox/Fixes.tsx";
 import {
   Fragment,
   useEffect,
@@ -539,6 +540,7 @@ function One({
         <div className="body">
           <Markdown body={finding.body} />
         </div>
+        {finding.record && <Fixes record={finding.record} save={status.readOnly ? undefined : review.saveFinding} />}
         {finding.record && <FindingInformation record={finding.record} />}
         {/* Keyed by the finding, so a draft never follows the reader to the next one. */}
         {!status.readOnly && <NoteBox

@@ -17,6 +17,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Finding, ReviewStatus } from "../shared/domain.ts";
+import type { FindingRecord } from "../../../model/records.mts";
 import type { Host, ToolResult, DisplayState } from "./bridge.ts";
 import { Card } from "./Card.tsx";
 import { clock } from "./clock.ts";
@@ -91,6 +92,14 @@ function hostWith(first: ReviewStatus) {
       }
       if (name === "set_note") {
         change((each) => ({ ...each, note: String(args["note"]) }));
+      }
+      if (name === "update_finding") {
+        let saved: FindingRecord | undefined;
+        change((each) => {
+          saved = { ...each.record!, ...(args["patch"] as object), revision: each.record!.revision + 1 };
+          return { ...each, record: saved };
+        });
+        return Promise.resolve({ content: [{ type: "text", text: JSON.stringify(saved) }] });
       }
       return Promise.resolve({ structuredContent: held });
     },
@@ -862,5 +871,31 @@ describe("posting the accepted queue", () => {
     const {host}=hostWith(initial);
     render(<Card host={host}/>);
     expect(screen.queryByRole("button",{name:"Post 1 accepted"})).toBeNull();
+  });
+});
+
+describe("fixes on a finding", () => {
+  it("shows the fixes and route, and accepts a fix through update_finding", async () => {
+    const user = userEvent.setup();
+    const record = {
+      id: "T1", revision: 2, title: "Day boundary uses device time", description: "", state: "open",
+      fixes: [{ id: "F1", description: "Use `toUtc()`" }, { id: "F2", description: "Pass the zone in" }],
+      recommendedFix: "F2", route: "this-change", rules: [], tags: [], evidence: [], assessments: [], links: [], history: [], origins: [], metadata: {},
+    } as unknown as FindingRecord;
+    const { host, writes } = hostWith(status({ findings: [finding({ record })] }));
+    render(<Card host={host} />);
+
+    await user.click(await screen.findByText("Day boundary uses device time"));
+    const fixes = await screen.findByRole("region", { name: "Fixes" });
+    expect(fixes).toHaveTextContent("Recommended");
+    expect(screen.getByRole("button", { name: "In this change" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getAllByRole("button", { name: "Accept" })[1]!);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Accepted" })).toBeInTheDocument();
+    });
+    expect(writes().find((call) => call.name === "update_finding")?.args).toMatchObject({
+      id: "T1", expectedRevision: 2, actor: "human", patch: { acceptedFix: "F2" },
+    });
   });
 });
