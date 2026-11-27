@@ -94,6 +94,15 @@ export function keep(
   return findings.filter((finding) => groupOf(finding) === filter);
 }
 
+/** By id or title, ignoring case: "g15" and "dropdown" both find G15. */
+export function matching(findings: Finding[], query: string): Finding[] {
+  const q = query.trim().toLowerCase();
+  if (q === "") return findings;
+  return findings.filter(
+    (each) => each.id.toLowerCase().includes(q) || each.title.toLowerCase().includes(q),
+  );
+}
+
 export interface Sort {
   value: string;
   says: string;

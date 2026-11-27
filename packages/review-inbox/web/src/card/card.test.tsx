@@ -14,6 +14,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Finding, ReviewStatus } from "../shared/domain.ts";
@@ -897,5 +898,55 @@ describe("fixes on a finding", () => {
     expect(writes().find((call) => call.name === "update_finding")?.args).toMatchObject({
       id: "T1", expectedRevision: 2, actor: "human", patch: { acceptedFix: "F2" },
     });
+  });
+});
+
+describe("filtering the queue", () => {
+  const many = () =>
+    status({
+      findings: [
+        finding({ id: "G1", title: "Keep dropdown options visible", tags: ["introduced"] }),
+        finding({ id: "G15", title: "Fit the dropdown panel", tags: ["incomplete-fix"] }),
+        finding({ id: "G2", title: "Assert the gradient", tags: ["introduced"], verdict: "accepted" }),
+      ],
+    });
+  const rows = () =>
+    [...document.querySelectorAll(".queue .row .id")].map((each) => each.textContent);
+
+  it("searches by id or title, and / focuses the box without rating", async () => {
+    const user = userEvent.setup();
+    const { host, writes } = hostWith(many());
+    render(<Card host={host} />);
+    await screen.findByRole("searchbox");
+
+    await user.keyboard("/");
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+    await user.keyboard("g15");
+    expect(rows()).toEqual(["G15"]);
+    await user.clear(screen.getByRole("searchbox"));
+    await user.type(screen.getByRole("searchbox"), "dropdown");
+    expect(rows()).toEqual(["G1", "G15"]);
+    expect(writes()).toEqual([]);
+
+    await user.keyboard("{Escape}");
+    expect(rows()).toEqual(["G1", "G15", "G2"]);
+  });
+
+  it("filters by tag and by pile, and says when nothing matches", async () => {
+    const user = userEvent.setup();
+    const { host } = hostWith(many());
+    render(<Card host={host} />);
+    const tags = await screen.findByRole("group", { name: "Tags" });
+
+    await user.click(within(tags).getByRole("button", { name: /incomplete-fix/ }));
+    expect(rows()).toEqual(["G15"]);
+    await user.click(within(tags).getByRole("button", { name: /incomplete-fix/ }));
+    await user.click(within(tags).getByRole("button", { name: /introduced/ }));
+    expect(rows()).toEqual(["G1", "G2"]);
+
+    await user.type(screen.getByRole("searchbox"), "nothing like it");
+    expect(screen.getByText("No finding matches.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(rows()).toEqual(["G1", "G15", "G2"]);
   });
 });
