@@ -277,6 +277,12 @@ body {
   border-top: 1px solid var(--line);
 }
 
+.row .tag {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
 /* -- search, piles and tags above the queue -------------------------------- */
 
 .filters {

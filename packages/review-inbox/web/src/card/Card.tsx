@@ -15,7 +15,8 @@ import { Button } from "../components/ui/button.tsx";
 import { ruleUrl } from "../shared/rule-url.ts";
 import { Occurrences, FindingInformation } from "../shared/Occurrences.tsx";
 import { Fixes } from "../inbox/Fixes.tsx";
-import { FILTERS, keep, matching } from "../inbox/filters.ts";
+import { FILTERS, keep, matching, ROUTE_SAYS, routed } from "../inbox/filters.ts";
+import type { Route } from "../../../model/records.mts";
 import {
   Fragment,
   useEffect,
@@ -258,6 +259,8 @@ function Row({
   onOpen,
   tag,
   onTag,
+  route,
+  onRoute,
 }: {
   finding: Issue;
   at: boolean;
@@ -265,7 +268,10 @@ function Row({
   onOpen: () => void;
   tag: string | null;
   onTag: (tag: string) => void;
+  route: Route | null;
+  onRoute: (route: Route) => void;
 }) {
+  const said = ROUTE_SAYS.find(([value]) => value === finding.record?.route)?.[1];
   const row = useRef<HTMLDivElement>(null);
   // Brought into view inside the queue, by moving the queue. scrollIntoView
   // would scroll every ancestor that can scroll, and the outermost one is
@@ -306,14 +312,23 @@ function Row({
         {finding.title}
       </span>
       {(finding.note ?? "") !== "" && <Noted note={finding.note ?? ""} />}
-      {finding.tags?.[0] !== undefined && (
-        // Its own click, so picking the tag filters instead of opening the row.
-        <span className="tag" onClick={(event) => event.stopPropagation()}>
-          <Tag on={finding.tags[0] === tag} onPick={() => onTag(finding.tags![0]!)}>
-            {finding.tags[0]}
+      {/* Their own click, so picking a chip filters instead of opening the row. */}
+      <span className="tag" onClick={(event) => event.stopPropagation()}>
+        {said !== undefined && (
+          <button
+            type="button"
+            className={cn("pile", finding.record?.route === route && "on")}
+            onClick={() => onRoute(finding.record!.route!)}
+          >
+            {said}
+          </button>
+        )}
+        {(finding.tags ?? []).map((name) => (
+          <Tag key={name} on={name === tag} onPick={() => onTag(name)}>
+            {name}
           </Tag>
-        </span>
-      )}
+        ))}
+      </span>
       <span className="where font-mono text-muted">
         {last}:{finding.anchor.line}
       </span>
@@ -706,7 +721,10 @@ function Filters({
   onPile,
   tag,
   onTag,
-  inputRef,
+  route,
+  onRoute,
+  searching,
+  onClose,
 }: {
   findings: Finding[];
   query: string;
@@ -715,30 +733,44 @@ function Filters({
   onPile: (pile: string) => void;
   tag: string | null;
   onTag: (tag: string | null) => void;
-  inputRef: RefObject<HTMLInputElement | null>;
+  route: Route | null;
+  onRoute: (route: Route | null) => void;
+  searching: boolean;
+  onClose: () => void;
 }) {
-  // Each count is what choosing it would show, given the other two choices.
+  // Each count is what choosing it would show, given the other choices.
   const searched = matching(findings, query);
   const piles = CARD_FILTERS.map((each) => ({
     ...each,
-    count: keep(searched, each.value, {}, tag).length,
+    count: keep(routed(searched, route), each.value, {}, tag).length,
   })).filter((each) => each.value === "" || each.value === pile || each.count > 0);
-  const inPile = keep(searched, pile, {});
+  const routes = ROUTE_SAYS.map(([value, says]) => ({
+    value,
+    says,
+    count: routed(keep(searched, pile, {}, tag), value).length,
+  })).filter((each) => each.value === route || each.count > 0);
+  const inPile = keep(routed(searched, route), pile, {});
   const tags = new Map<string, number>();
   if (tag) tags.set(tag, 0);
   for (const each of inPile)
     for (const name of each.tags ?? []) tags.set(name, (tags.get(name) ?? 0) + 1);
   return (
     <div className="filters">
-      <input
-        ref={inputRef}
-        type="search"
-        className="search"
-        aria-label="Search findings by id or title"
-        placeholder="Search id or title   /"
-        value={query}
-        onChange={(event) => onQuery(event.target.value)}
-      />
+      {(searching || query !== "") && (
+        <input
+          // Mounted by "/", so it takes the keyboard as it appears.
+          autoFocus
+          type="search"
+          className="search"
+          aria-label="Search findings by id or title"
+          placeholder="Search id or title"
+          value={query}
+          onChange={(event) => onQuery(event.target.value)}
+          onBlur={(event) => {
+            if (event.target.value === "") onClose();
+          }}
+        />
+      )}
       <div className="chips" role="group" aria-label="Show">
         {piles.map((each) => (
           <button
@@ -752,6 +784,21 @@ function Filters({
           </button>
         ))}
       </div>
+      {routes.length > 0 && (
+        <div className="chips" role="group" aria-label="Route">
+          {routes.map((each) => (
+            <button
+              key={each.value}
+              type="button"
+              className={cn("pile", each.value === route && "on")}
+              aria-pressed={each.value === route}
+              onClick={() => onRoute(each.value === route ? null : each.value)}
+            >
+              {each.says} <span className="text-muted">{each.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {tags.size > 0 && (
         <div className="chips" role="group" aria-label="Tags">
           {[...tags]
@@ -779,7 +826,8 @@ export function Card({ host }: { host: Host }) {
   const [open, setOpen] = useState<string | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const search = useRef<HTMLInputElement>(null);
+  const [searching, setSearching] = useState(false);
+  const [route, setRoute] = useState<Route | null>(null);
   const [query, setQuery] = useState("");
   const [pile, setPile] = useState("");
   const [tag, setTag] = useState<string | null>(null);
@@ -788,7 +836,7 @@ export function Card({ host }: { host: Host }) {
   const wantsNote = useRef(false);
 
   const findings = status?.findings ?? [];
-  const issues: Issue[] = keep(matching(findings, query), pile, {}, tag);
+  const issues: Issue[] = keep(routed(matching(findings, query), route), pile, {}, tag);
   const here = issues.find((each) => each.id === cursor) ?? issues[0] ?? null;
   // Looked up in all of them: a finding open for reading stays open when a filter drops it.
   const shown =
@@ -853,7 +901,7 @@ export function Card({ host }: { host: Host }) {
         // The search box keeps its letters; Escape empties it, then leaves it.
         if (key === "Escape") {
           if (event.target.value !== "") setQuery("");
-          else event.target.blur();
+          else setSearching(false);
           event.preventDefault();
         } else if (key === "ArrowDown" || key === "Enter") {
           event.target.blur();
@@ -862,7 +910,7 @@ export function Card({ host }: { host: Host }) {
         return;
       }
       if (key === "/" && open === null) {
-        search.current?.focus();
+        setSearching(true);
         event.preventDefault();
         return;
       }
@@ -993,7 +1041,10 @@ export function Card({ host }: { host: Host }) {
               onPile={setPile}
               tag={tag}
               onTag={setTag}
-              inputRef={search}
+              route={route}
+              onRoute={setRoute}
+              searching={searching}
+              onClose={() => setSearching(false)}
             />
             {issues.length === 0 && (
               <p className="aside">
@@ -1003,6 +1054,7 @@ export function Card({ host }: { host: Host }) {
                   className="link"
                   onClick={() => {
                     setQuery("");
+                    setRoute(null);
                     setPile("");
                     setTag(null);
                   }}
@@ -1024,6 +1076,8 @@ export function Card({ host }: { host: Host }) {
                     }}
                     tag={tag}
                     onTag={(name) => setTag(name === tag ? null : name)}
+                    route={route}
+                    onRoute={(value) => setRoute(value === route ? null : value)}
                   />
                 </Fragment>
               ))}

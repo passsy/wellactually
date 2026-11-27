@@ -24,6 +24,7 @@ import {
   type SeenMap,
 } from "../shared/domain.ts";
 import type { ReactNode } from "react";
+import type { Route } from "../../../model/records.mts";
 import { STAGE_MARK, STAGE_TONE } from "../shared/stage.tsx";
 
 export interface Filter {
@@ -101,6 +102,17 @@ export function matching(findings: Finding[], query: string): Finding[] {
   return findings.filter(
     (each) => each.id.toLowerCase().includes(q) || each.title.toLowerCase().includes(q),
   );
+}
+
+/** Where a finding's work lands, as the inbox and the card say it. */
+export const ROUTE_SAYS: [Route, string][] = [
+  ["this-change", "In this change"],
+  ["follow-up-pr", "Follow-up PR"],
+  ["issue", "Issue"],
+];
+
+export function routed(findings: Finding[], route: Route | null): Finding[] {
+  return route ? findings.filter((each) => each.record?.route === route) : findings;
 }
 
 export interface Sort {

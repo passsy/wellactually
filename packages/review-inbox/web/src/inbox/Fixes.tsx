@@ -1,14 +1,10 @@
 import { useState } from "react";
-import type { FindingRecord, Route } from "../../../model/records.mts";
+import type { FindingRecord } from "../../../model/records.mts";
+import { ROUTE_SAYS } from "./filters.ts";
 import { Button } from "../components/ui/button.tsx";
 import { Markdown } from "../shared/markdown/Markdown.tsx";
 import { State } from "../shared/chips.tsx";
 
-const ROUTE_LABELS: [Route, string][] = [
-  ["this-change", "In this change"],
-  ["follow-up-pr", "Follow-up PR"],
-  ["issue", "Issue"],
-];
 
 /**
  * How to fix a finding, and where that work lands.
@@ -52,7 +48,7 @@ export function Fixes({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
         <h2 className="text-sm font-medium text-muted">Fixes</h2>
         <div role="group" aria-label="Route" className="flex gap-1">
-          {ROUTE_LABELS.map(([route, label]) => (
+          {ROUTE_SAYS.map(([route, label]) => (
             <Button
               key={route}
               type="button"

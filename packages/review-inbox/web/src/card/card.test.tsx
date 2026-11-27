@@ -902,22 +902,25 @@ describe("fixes on a finding", () => {
 });
 
 describe("filtering the queue", () => {
+  const routedTo = (id: string, route: string) =>
+    ({ id, revision: 1, state: "open", route, rules: [], tags: [], evidence: [], assessments: [], links: [], history: [], origins: [], metadata: {} }) as unknown as FindingRecord;
   const many = () =>
     status({
       findings: [
-        finding({ id: "G1", title: "Keep dropdown options visible", tags: ["introduced"] }),
-        finding({ id: "G15", title: "Fit the dropdown panel", tags: ["incomplete-fix"] }),
+        finding({ id: "G1", title: "Keep dropdown options visible", tags: ["introduced", "race"], record: routedTo("G1", "issue") }),
+        finding({ id: "G15", title: "Fit the dropdown panel", tags: ["incomplete-fix"], record: routedTo("G15", "this-change") }),
         finding({ id: "G2", title: "Assert the gradient", tags: ["introduced"], verdict: "accepted" }),
       ],
     });
   const rows = () =>
     [...document.querySelectorAll(".queue .row .id")].map((each) => each.textContent);
 
-  it("searches by id or title, and / focuses the box without rating", async () => {
+  it("opens search on /, finds by id or title without rating, and closes it on Escape", async () => {
     const user = userEvent.setup();
     const { host, writes } = hostWith(many());
     render(<Card host={host} />);
-    await screen.findByRole("searchbox");
+    await screen.findByRole("group", { name: "Tags" });
+    expect(screen.queryByRole("searchbox")).toBeNull();
 
     await user.keyboard("/");
     expect(screen.getByRole("searchbox")).toHaveFocus();
@@ -930,21 +933,38 @@ describe("filtering the queue", () => {
 
     await user.keyboard("{Escape}");
     expect(rows()).toEqual(["G1", "G15", "G2"]);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    await user.keyboard("/");
+    expect(screen.getByRole("searchbox")).toHaveFocus();
   });
 
-  it("filters by tag and by pile, and says when nothing matches", async () => {
+  it("shows every tag and the route on a row, and filters by tag, route and pile", async () => {
     const user = userEvent.setup();
     const { host } = hostWith(many());
     render(<Card host={host} />);
     const tags = await screen.findByRole("group", { name: "Tags" });
+    const first = document.querySelector(".queue .row")!;
+    expect(first).toHaveTextContent("introduced");
+    expect(first).toHaveTextContent("race");
+    expect(first).toHaveTextContent("Issue");
 
     await user.click(within(tags).getByRole("button", { name: /incomplete-fix/ }));
     expect(rows()).toEqual(["G15"]);
     await user.click(within(tags).getByRole("button", { name: /incomplete-fix/ }));
     await user.click(within(tags).getByRole("button", { name: /introduced/ }));
     expect(rows()).toEqual(["G1", "G2"]);
+    await user.click(within(tags).getByRole("button", { name: /introduced/ }));
 
-    await user.type(screen.getByRole("searchbox"), "nothing like it");
+    const route = screen.getByRole("group", { name: "Route" });
+    await user.click(within(route).getByRole("button", { name: /In this change/ }));
+    expect(rows()).toEqual(["G15"]);
+    await user.click(within(route).getByRole("button", { name: /In this change/ }));
+    await user.click(within(document.querySelector(".queue .row") as HTMLElement).getByRole("button", { name: "Issue" }));
+    expect(rows()).toEqual(["G1"]);
+
+    await user.keyboard("/");
+    await user.keyboard("nothing like it");
     expect(screen.getByText("No finding matches.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(rows()).toEqual(["G1", "G15", "G2"]);
