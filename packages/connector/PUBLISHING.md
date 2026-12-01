@@ -294,9 +294,17 @@ npm install --package-lock-only --ignore-scripts
 ```
 
 Review the exact pins in the shared Claude/Codex catalog, host manifests,
-OpenCode and pi compatibility dependencies, and lockfile. Include any required
-release documentation updates. Open a promotion PR, let its checks pass, then
-merge it. Do not rebuild or republish the approved npm version. If other source
+OpenCode and pi compatibility dependencies, and lockfile. Add the release to
+the top-level `CHANGELOG.md`, with a diff link to the previous tag. Include any
+required release documentation updates. Open a promotion PR, let its checks
+pass, then merge it.
+
+Then tag the merge commit and publish its GitHub release, with the release's
+`CHANGELOG.md` section as its notes:
+
+```sh
+gh release create v<version> --target <merge-commit> --title <version> --notes-file <section.md> --latest
+``` Do not rebuild or republish the approved npm version. If other source
 changes have landed since packaging, they are not part of this npm release.
 
 Merging the pin promotion makes that version available through the public
@@ -327,7 +335,13 @@ a maintainer's 2FA approval. This account setting lives on npm, outside the repo
 
 ## Rollback
 
-Pin the catalog and both compatibility dependencies to a previously published
+Codex runs the highest version in its plugin cache, and so does
+`~/.wellactually/codex-hook.mjs`, so pointing the catalog back may leave a
+broken release running there. Roll forward instead: fix it and release a higher
+version. A release from before 0.14.0 brings its own Codex hooks again, which
+the launcher then leaves alone, and users trust them once more.
+
+For Claude Code, OpenCode and pi, pin the catalog and both compatibility dependencies to a previously published
 npm version, refresh the lockfile and push. To restore a historical Git-based
 catalog, restore its built payload from the same historical revision too. Never
 point a Git installer at a source-only tree without its npm adapter. Leave stored
