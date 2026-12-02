@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, test, vi } from "vitest";
-import { API_VERSION } from "@wellactually/detector-sdk";
+import { API_VERSION } from "@wellactually/detector-api";
 import { buildBundle } from "@wellactually/core/node";
 import { writeCached, writeLockfile } from "../../board/src/board.ts";
 import { LOG_MAX_AGE_MS, LOG_MAX_FILE_BYTES, writeHookLog } from "../src/hook/hook-log.ts";

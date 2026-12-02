@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeEach, describe, expect, test } from "vitest";
-import { API_VERSION } from "@wellactually/detector-sdk";
+import { API_VERSION } from "@wellactually/detector-api";
 import { buildBundle } from "@wellactually/core/node";
 import { writeCached, writeLockfile } from "../../board/src/board.ts";
 import { boardOffIn, projectRoot, switchedOff, switchPrinciple, switchProject } from "../../board/src/switches.ts";

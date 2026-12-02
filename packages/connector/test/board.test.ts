@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { API_VERSION } from "@wellactually/detector-sdk";
+import { API_VERSION } from "@wellactually/detector-api";
 import { ADVICE_BUDGET, ADVICE_MAX, adviceBytes, adviceLengthWarnings, buildBundle, fileCtx, textCtx } from "@wellactually/core/node";
 import { forgetShown, frame, frameEvents, readConfig, readShown, runBoard, SESSION_MAX_AGE_MS, sweepShown, writeCached, writeConfig, writeShown } from "../../board/src/board.ts";
 import { describeFinding } from "../../board/src/finding.ts";

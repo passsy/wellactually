@@ -1,4 +1,4 @@
-import { API_VERSION, TEST_ROOT, type Ctx, type EventName, type Finding } from "@wellactually/detector-sdk";
+import { API_VERSION, TEST_ROOT, type Ctx, type EventName, type Finding } from "@wellactually/detector-api";
 import { apiOf, BUILT_IN_SINCE, importedApi } from "../detector/api.ts";
 import { buildDetector, buildTestBundle, BundleError, byteLength, codeFiles, detectorEntry, withNotices, type PrincipleFiles } from "../build/bundle.ts";
 import { applies, fileCtx, textCtx, toolCtx } from "../detector/ctx.ts";

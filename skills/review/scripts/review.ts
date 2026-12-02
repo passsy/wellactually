@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Ctx, Written } from "@wellactually/detector-sdk";
+import type { Ctx, Written } from "@wellactually/detector-api";
 import { fileCtx, hasDetector } from "@wellactually/core/node";
 import { describeFinding } from "../../../packages/board/src/finding.ts";
 import { parsePatch } from "../../../packages/connector/src/hook/turn.ts";

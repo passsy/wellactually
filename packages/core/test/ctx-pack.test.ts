@@ -1,6 +1,6 @@
 import vm from "node:vm";
 import { describe, expect, test } from "vitest";
-import { API_VERSION, type Ctx } from "@wellactually/detector-sdk";
+import { API_VERSION, type Ctx } from "@wellactually/detector-api";
 import { ctxFor, environmentFor, fileCtx, MIN_API_VERSION, textCtx, toolCtx, UNPACK_CTX } from "../src/node.ts";
 
 /** The event as the isolate rebuilds it from what `environmentFor` hands over. */

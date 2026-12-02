@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { Ctx, Finding } from "@wellactually/detector-sdk";
+import type { Ctx, Finding } from "@wellactually/detector-api";
 import { ADVICE_BUDGET, adviceBytes, apiOf, applies, DEFAULT_LIMITS, type DetectorRun, type Manifest, runDetector } from "@wellactually/core/node";
 import { describeFinding } from "./finding.ts";
 import type { Runner } from "./pool.ts";

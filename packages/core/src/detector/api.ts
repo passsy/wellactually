@@ -1,4 +1,4 @@
-import { API_VERSION, blankCommentsAndStrings, type Ctx } from "@wellactually/detector-sdk";
+import { API_VERSION, blankCommentsAndStrings, type Ctx } from "@wellactually/detector-api";
 import { fsHost, type ProjectFiles } from "./project.ts";
 
 /**

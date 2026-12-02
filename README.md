@@ -188,7 +188,7 @@ npm install --save-dev @wellactually/detector-sdk vitest
 
 `npm test` then runs the principles' tests with vitest.
 
-A detector may import `@wellactually/detector-sdk/v5`, which is in `packages/detector-sdk`, its own files, and packages from npm that its `package.json` names.
+A detector may import `@wellactually/detector-sdk/v5`, which is in `packages/detector-api`, its own files, and packages from npm that its `package.json` names.
 The `v4` is the detector API version it is written against.
 Version 4 added the lines a write removed, `event.removed`, and `onDelete` for a deleted file.
 A principle written against `v3` keeps running as it was.
@@ -202,7 +202,8 @@ A principle written against `v3` keeps running as it was.
 | [`compat`](compat/README.md) | pi adapter for existing Git installs, loading the pinned npm runtime. |
 | `opencode` | Compatibility adapters for existing Git installs, loading the npm runtime. |
 | `packages/core` | Builds, checks and runs principles: the isolate, the bundler and the tests. |
-| `packages/detector-sdk` | The types and helpers a detector may import. |
+| `packages/detector-api` | The types and helpers a detector may import, as they run in the isolate. |
+| `packages/detector-sdk` | The published SDK: the detector API, and the test harness a principle's tests run under vitest. |
 | `packages/connector` | Connects agent hosts: the hooks, the host adapters, the MCP server and the `wellactually` command. |
 | `packages/board` | The advisory board on this machine: which principles run, their detectors and the registry sync. |
 | `packages/review-inbox` | Review sessions, findings and verdicts, and the Review Inbox and review card that show them. |
