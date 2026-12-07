@@ -17,7 +17,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
-import { REPO, injectionFor } from './arms.ts';
+import { MAIN, REPO, injectionFor } from './arms.ts';
 import { registryFor } from './registry-stub.ts';
 import type { Arm, Case, Harness, Outcome } from './types.ts';
 
@@ -139,7 +139,6 @@ function isolateFixtureRepository(dir: string): void {
 }
 
 const PRINCIPLES = join(REPO, 'evaluator', 'principles');
-const MAIN = join(REPO, 'packages', 'cli', 'src', 'main.ts');
 
 /**
  * Puts the case's principles on a fresh advisory board in `home`.

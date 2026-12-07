@@ -21,7 +21,7 @@ import type { Arm, HookSpec, Injection } from './types.ts';
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO = resolve(HERE, '..', '..');
 const HOOK = join(HERE, 'hook.ts');
-const MAIN = join(REPO, 'packages', 'connector', 'src', 'main.ts');
+export const MAIN = join(REPO, 'packages', 'connector', 'src', 'main.ts');
 
 export function parseArm(spec: string): Arm {
   if (spec === 'baseline' || spec === 'plugin') {
