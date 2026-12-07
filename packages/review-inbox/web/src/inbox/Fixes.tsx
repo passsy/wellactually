@@ -191,7 +191,7 @@ export function Fixes({
                   type="button"
                   variant="ghost"
                   // The held-tag tone: the one way this page already says "picked".
-                  className={`h-auto flex-col items-start gap-0 px-3 py-2 text-left ${picked ? "bg-todo/12 text-todo hover:bg-todo/20 hover:text-todo" : ""}`}
+                  className={`h-auto flex-col items-start gap-0 whitespace-normal px-3 py-2 text-left ${picked ? "bg-todo/12 text-todo hover:bg-todo/20 hover:text-todo" : ""}`}
                   aria-pressed={picked}
                   aria-label={label}
                   aria-describedby={`${ids}-${route}`}

@@ -17,6 +17,8 @@ Then act on the finding's `route`:
   Link it on the finding with kind `issue` and leave the finding open.
   Do not change code for it.
 - `before-this-change`: make the fix on its own branch from the reviewed change's base and open a pull request for it, then rebase the reviewed change onto that branch.
+  When the reviewed change already has an open pull request, retarget it to the new branch, so its diff leaves out the prerequisite and it cannot merge first, and retarget it back to the original base once the prerequisite merges.
+  When the fix touches code the reviewed change introduces, it cannot land on the base: land only the preparatory part first and make the fix itself in the reviewed change.
   Link the pull request with kind `pr`, and close the finding as resolved only once that pull request is merged.
 - `follow-up-pr`: start a subagent, if your host has one, to make the fix on its own branch and open a follow-up pull request; otherwise do it yourself after the reviewed change, never inside it.
   Link the pull request with kind `pr`, and close the finding as resolved only once that pull request is merged.
