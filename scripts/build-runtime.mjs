@@ -4,14 +4,15 @@ import { build } from "esbuild";
 
 // Both development builds and npm archives use this single runtime layout.
 export async function buildRuntime(root, destination, version) {
+  const manifest = path.join(root, "packages/connector/package.json");
   const options = {
     bundle: true, platform: "node", format: "esm", target: "node20", external: ["esbuild"],
     banner: { js: 'import { createRequire as __createRequire } from "node:module";\nconst require = __createRequire(import.meta.url);' },
     legalComments: "none", logLevel: "warning",
     plugins: [{ name: "release-version", setup(build) {
-      build.onLoad({ filter: /packages\/cli\/package\.json$/ }, () => ({
-        contents: JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(root, "packages/connector/package.json"), "utf8")), version }), loader: "json",
-      }));
+      build.onLoad({ filter: /package\.json$/ }, (args) => path.resolve(args.path) === manifest ? {
+        contents: JSON.stringify({ ...JSON.parse(fs.readFileSync(manifest, "utf8")), version }), loader: "json",
+      } : undefined);
     } }],
   };
   for (const [name, source] of Object.entries({

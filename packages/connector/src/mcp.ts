@@ -8,6 +8,7 @@ import { hasDetector } from "@wellactually/core/node";
 import { TOOLS as FINDINGS_TOOLS } from "../../review-inbox/tools.mts";
 import { REVIEW_REPORT_MS } from "../../board/src/registry/review-reports.ts";
 import { startInBackground } from "./hook/hook.ts";
+import { CLIENT_VERSION } from "./update.ts";
 import { ensureCodexHooks, installedByCodex } from "./codex-user-hooks.ts";
 import { askCodexHooksNeedReview, codexHooksSilent, HOOKS_NEED_REVIEW, noteCodexServer } from "../../board/src/codex-hooks.ts";
 import { claimReport } from "../../board/src/detections.ts";
@@ -152,7 +153,7 @@ export async function serveMcp(): Promise<void> {
   const hooksNeedReview = () => codex && codexHooksSilent(pluginRoot);
   // Codex shows the model only the first line of a server's instructions.
   const instructions = hooksNeedReview() ? `${HOOKS_NEED_REVIEW}\n\n${AUTHORING_GUIDE}` : AUTHORING_GUIDE;
-  const server = new McpServer({ name: "wellactually", version: "0.8.0" }, { instructions });
+  const server = new McpServer({ name: "wellactually", version: CLIENT_VERSION }, { instructions });
   // Instructions are easy to miss, so the first tool result says it once more while it still holds.
   let toldHooks = false;
   const register = server.registerTool.bind(server) as (...args: unknown[]) => unknown;

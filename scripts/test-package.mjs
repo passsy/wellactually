@@ -125,6 +125,7 @@ try {
     const client = new Client({ name: "packed-artifact-test", version: "1" }, { capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } } });
     try {
       await client.connect(new StdioClientTransport({ command: process.execPath, args: command, cwd: installed, env: { ...env, WELLACTUALLY_REVIEW_HOST: host, WELLACTUALLY_REVIEW_PORT: String(port) } }));
+      assert.equal(client.getServerVersion()?.version, manifest.version, "The bundle must report the version it was packaged as");
       const tools = await client.listTools();
       const startTool = tools.tools.find(tool => tool.name === "start_review");
       assert(startTool);
