@@ -28,6 +28,10 @@ jobs:
       - run: npm run test:package:sdk
       - run: npm run package
       - run: npm run test:package
+      - name: Report the release version, not the checked-in one, like a published package
+        run: |
+          npm run package -- --version 0.0.0-version-check --out "$RUNNER_TEMP/version-check"
+          npm run test:package -- --artifacts "$RUNNER_TEMP/version-check"
       - name: Prepare a private local install without publishing or changing host config
         run: npm run package:local -- --destination "$RUNNER_TEMP/wellactually-local"
       - name: Exercise the local tarball through the same packed-product checks
