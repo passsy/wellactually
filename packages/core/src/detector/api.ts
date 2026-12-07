@@ -1,4 +1,4 @@
-import { API_VERSION, blankCommentsAndStrings, type Ctx } from "@wellactually/detector-sdk";
+import { API_VERSION, blankCommentsAndStrings, type Ctx } from "@wellactually/detector-api";
 import { fsHost, type ProjectFiles } from "./project.ts";
 
 /**
@@ -13,8 +13,8 @@ import { fsHost, type ProjectFiles } from "./project.ts";
  *
  * The API changes by adding a version, never by editing one:
  *
- * 1. Raise `API_VERSION` in the SDK and describe the change there.
- * 2. Freeze the event of the version that was current as a type in the SDK,
+ * 1. Raise `API_VERSION` in `packages/detector-api` and describe the change there.
+ * 2. Freeze the event of the version that was current as a type in `packages/detector-api`,
  *    point that version's file (`v<n-1>.ts`) at it, and add `v<n>.ts` for the
  *    new one. A detector says its version by importing from one of them.
  * 3. Add the step that turns the new event into that one to `DOWNGRADE`.

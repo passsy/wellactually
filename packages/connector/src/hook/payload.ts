@@ -1,5 +1,5 @@
 import path from "node:path";
-import { fileCtx, locateWritten, textCtx, toolCtx, type Change, type Ctx, type Where, type Written } from "@wellactually/detector-sdk";
+import { fileCtx, locateWritten, textCtx, toolCtx, type Change, type Ctx, type Where, type Written } from "@wellactually/detector-api";
 import { removedLines, type TurnDiff } from "./turn.ts";
 import { projectRootOf, toPosix } from "../../../board/src/files.ts";
 

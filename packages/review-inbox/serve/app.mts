@@ -10,7 +10,9 @@ export const UI_EXTENSION = "io.modelcontextprotocol/ui";
 export function drawsCards(server: McpServer): boolean {
   if (!reviewCardsEnabled()) return false;
   const extension = server.server.getClientCapabilities()?.extensions?.[UI_EXTENSION] as { mimeTypes?: unknown } | undefined;
-  return Array.isArray(extension?.mimeTypes) && extension.mimeTypes.includes(CARD_MIME);
+  // Codex Desktop renders cards without always declaring the extension, and tools/list already advertised the card, so only an explicit decline withholds its data.
+  if (!extension) return true;
+  return Array.isArray(extension.mimeTypes) && extension.mimeTypes.includes(CARD_MIME);
 }
 
 export function appToolMeta(tool: Tool): Record<string, unknown> | undefined {

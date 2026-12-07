@@ -15,7 +15,7 @@ import { ruleUrl } from "../shared/rule-url.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Finding, ReviewStatus } from "../shared/domain.ts";
 import { STOPS, stopOf } from "../shared/stage.tsx";
-import type { OccurrenceRecord } from "../../../model/records.mts";
+import type { FindingRecord, OccurrenceRecord } from "../../../model/records.mts";
 import type { Host, ToolResult } from "./bridge.ts";
 
 const WHILE_RUNNING_MS = 2000;
@@ -67,7 +67,7 @@ function statusIn(result: ToolResult): ReviewStatus | undefined {
   return structured?.target === undefined ? undefined : structured;
 }
 
-function errorIn(result: ToolResult): string {
+function textIn(result: ToolResult): string {
   return result.content?.find((block) => block.type === "text")?.text ?? "";
 }
 
@@ -86,6 +86,8 @@ export interface Review {
   postAccepted: (findings: Finding[]) => Promise<void>;
   occurrences: (findingId: string) => Promise<OccurrenceRecord[]>;
   saveOccurrence: (occurrence: OccurrenceRecord) => Promise<void>;
+  /** Patches the finding's record and answers with the saved one. */
+  saveFinding: (record: FindingRecord, patch: Record<string, unknown>) => Promise<FindingRecord>;
   openInbox: (finding?: Finding) => void;
   /** The handbook page for a rule a finding cites, in a browser. */
   openRule: (id: string) => void;
@@ -269,7 +271,7 @@ export function useReview(host: Host): Review {
           target: now.target,
           ...args,
         });
-        if (result.isError) undo(errorIn(result));
+        if (result.isError) undo(textIn(result));
         else setFailed(null);
       } catch (error) {
         undo(error instanceof Error ? error.message : String(error));
@@ -329,7 +331,7 @@ export function useReview(host: Host): Review {
         target: now.target,
         findingId,
       });
-      if (result.isError) throw new Error(errorIn(result));
+      if (result.isError) throw new Error(textIn(result));
       if (!Array.isArray(result.structuredContent)) {
         const body = result.content?.find((c) => c.type === "text")?.text;
         if (!body) throw new Error("No occurrence data returned");
@@ -361,8 +363,28 @@ export function useReview(host: Host): Review {
               }
             : { state: "open", closure: null },
       });
-      if (result.isError) throw new Error(errorIn(result));
+      if (result.isError) throw new Error(textIn(result));
       await refresh().catch(() => null);
+    },
+    [call, refresh],
+  );
+
+  const saveFinding = useCallback(
+    async (record: FindingRecord, patch: Record<string, unknown>): Promise<FindingRecord> => {
+      const now = held.current;
+      if (!now) throw new Error("Review unavailable");
+      epoch.current += 1;
+      const result = await call("update_finding", {
+        repo: now.repo,
+        target: now.target,
+        id: record.id,
+        expectedRevision: record.revision,
+        actor: "human",
+        patch,
+      });
+      if (result.isError) throw new Error(textIn(result));
+      await refresh().catch(() => null);
+      return JSON.parse(textIn(result)) as FindingRecord;
     },
     [call, refresh],
   );
@@ -401,7 +423,7 @@ export function useReview(host: Host): Review {
         id: finding.id,
         note,
       });
-      if (saved.isError) throw new Error(errorIn(saved));
+      if (saved.isError) throw new Error(textIn(saved));
       await host.say(
         "Use the Well Actually review skill (wellactually:review; " +
           "wellactually-review on OpenCode/pi), read findings.md and finding-writing.md beside its SKILL.md, and rework this finding in light of my note: " +
@@ -513,6 +535,7 @@ export function useReview(host: Host): Review {
     postAccepted,
     occurrences,
     saveOccurrence,
+    saveFinding,
     openInbox,
     openRule,
     link,

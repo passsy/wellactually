@@ -1,4 +1,4 @@
-import { API_VERSION } from "@wellactually/detector-sdk";
+import { API_VERSION } from "@wellactually/detector-api";
 import type { PrincipleFiles } from "../build/bundle.ts";
 import { isPrincipleId, PRINCIPLE_ID_RULE } from "./manifest.ts";
 

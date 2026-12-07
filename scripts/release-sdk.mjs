@@ -19,11 +19,18 @@ fs.rmSync(target, { recursive: true, force: true });
 fs.mkdirSync(target, { recursive: true });
 // One entry per detector API version: `v3.ts`. A principle imports the version it is written against.
 const versions = fs
-  .readdirSync(path.join(root, "packages/detector-sdk/src"))
+  .readdirSync(path.join(root, "packages/detector-api/src"))
   .filter((name) => /^v\d+\.ts$/.test(name))
   .map((name) => name.slice(0, -3))
   .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 const newest = versions.at(-1);
+// The workspace's re-exports must name the same versions, or an import that works here fails in the published package, or the other way round.
+const sdkManifest = JSON.parse(fs.readFileSync(path.join(root, "packages/detector-sdk/package.json"), "utf8"));
+for (const version of versions) {
+  if (!fs.existsSync(path.join(root, `packages/detector-sdk/src/${version}.ts`)) || !sdkManifest.exports[`./${version}`] || !sdkManifest.exports[`./${version}/test`]) {
+    throw new Error(`packages/detector-api has ${version}.ts: add packages/detector-sdk/src/${version}.ts and its exports to packages/detector-sdk/package.json`);
+  }
+}
 const write = (relative, content) => fs.writeFileSync(path.join(target, relative), content.endsWith("\n") ? content : `${content}\n`);
 
 // The code. `test.mjs` carries the builder and the isolate; esbuild stays a dependency, because it is a native binary.
@@ -45,7 +52,7 @@ async function bundle(options) {
   metafiles.push(result.metafile);
 }
 for (const version of versions) {
-  await bundle({ ...shared, entryPoints: [path.join(root, `packages/detector-sdk/src/${version}.ts`)], outfile: path.join(target, `${version}.mjs`), banner: {} });
+  await bundle({ ...shared, entryPoints: [path.join(root, `packages/detector-api/src/${version}.ts`)], outfile: path.join(target, `${version}.mjs`), banner: {} });
 }
 await bundle({ ...shared, entryPoints: [path.join(root, "packages/detector-sdk/src/test.node.ts")], outfile: path.join(target, "test.mjs") });
 // `detect()` runs this as a child process to build the principle under test.
@@ -66,17 +73,30 @@ await bundle({
 
 // The types, for editors and for tsc. Declarations of the public files, with imports pointed at each other.
 const types = fs.mkdtempSync(path.join(os.tmpdir(), "wellactually-sdk-types-"));
-const sources = [...versions.map((version) => `${version}.ts`), "index.ts", "handlers.ts", "glob.ts", "events.ts", "test.node.ts"].map((name) => path.join(root, "packages/detector-sdk/src", name));
+const sources = [
+  ...[...versions.map((version) => `${version}.ts`), "index.ts", "handlers.ts", "glob.ts", "events.ts"].map((name) => path.join(root, "packages/detector-api/src", name)),
+  path.join(root, "packages/detector-sdk/src/test.node.ts"),
+];
 try {
   execFileSync(
     path.join(root, "node_modules/.bin/tsc"),
-    ["--strict", "--declaration", "--emitDeclarationOnly", "--allowImportingTsExtensions", "--module", "NodeNext", "--moduleResolution", "NodeNext", "--target", "ES2023", "--skipLibCheck", "--types", "node", "--outDir", types, ...sources],
+    ["--strict", "--declaration", "--emitDeclarationOnly", "--allowImportingTsExtensions", "--module", "NodeNext", "--moduleResolution", "NodeNext", "--target", "ES2023", "--skipLibCheck", "--types", "node", "--rootDir", path.join(root, "packages"), "--outDir", types, ...sources],
     { stdio: "pipe" },
   );
-  // Include transitive public declarations; fail on type errors before packing.
-  for (const name of fs.readdirSync(types).filter((name) => name.endsWith(".d.ts"))) {
-    const to = name === "test.node.d.ts" ? "test.d.ts" : name;
-    write(to, fs.readFileSync(path.join(types, name), "utf8").replace(/(from\s+["']\.\/[^"']+)\.ts(["'])/g, "$1.js$2"));
+  // Include transitive public declarations; fail on type errors before packing. The package is flat, so the API's own imports become siblings.
+  const written = new Set();
+  for (const dir of ["detector-api/src", "detector-sdk/src"]) {
+    for (const name of fs.readdirSync(path.join(types, dir)).filter((name) => name.endsWith(".d.ts"))) {
+      const to = name === "test.node.d.ts" ? "test.d.ts" : name;
+      if (written.has(to)) throw new Error(`Two declarations would both become ${to} in the flat package`);
+      written.add(to);
+      const text = fs
+        .readFileSync(path.join(types, dir, name), "utf8")
+        .replace(/(from\s+["']\.\/[^"']+)\.ts(["'])/g, "$1.js$2")
+        .replace(/(["'])@wellactually\/detector-api\/([^"']+)\1/g, "$1./$2.js$1")
+        .replace(/(["'])@wellactually\/detector-api\1/g, "$1./index.js$1");
+      write(to, text);
+    }
   }
 } finally {
   fs.rmSync(types, { recursive: true, force: true });
@@ -87,16 +107,16 @@ const hostTypes = fs.mkdtempSync(path.join(os.tmpdir(), "wellactually-host-types
 try {
   execFileSync(
     path.join(root, "node_modules/.bin/tsc"),
-    ["--strict", "--declaration", "--emitDeclarationOnly", "--allowImportingTsExtensions", "--module", "NodeNext", "--moduleResolution", "NodeNext", "--target", "ES2023", "--skipLibCheck", "--types", "node", "--rootDir", path.join(root, "packages"), "--outDir", hostTypes, path.join(root, "packages/detector-sdk/src/index.ts"), path.join(root, "packages/core/src/index.ts"), path.join(root, "packages/core/src/node.ts")],
+    ["--strict", "--declaration", "--emitDeclarationOnly", "--allowImportingTsExtensions", "--module", "NodeNext", "--moduleResolution", "NodeNext", "--target", "ES2023", "--skipLibCheck", "--types", "node", "--rootDir", path.join(root, "packages"), "--outDir", hostTypes, path.join(root, "packages/detector-api/src/index.ts"), path.join(root, "packages/core/src/index.ts"), path.join(root, "packages/core/src/node.ts")],
     { stdio: "pipe" },
   );
   const out = path.join(target, "host-types");
   fs.cpSync(hostTypes, out, { recursive: true });
-  const sdkIndex = path.join(out, "detector-sdk/src/index.js");
+  const sdkIndex = path.join(out, "detector-api/src/index.js");
   for (const file of fs.readdirSync(out, { recursive: true }).map((name) => path.join(out, name)).filter((name) => name.endsWith(".d.ts"))) {
     let relative = path.relative(path.dirname(file), sdkIndex).replaceAll("\\", "/");
     relative = relative.startsWith(".") ? relative : `./${relative}`;
-    const text = fs.readFileSync(file, "utf8").replace(/(from\s+["']\.{1,2}\/[^"']+)\.ts(["'])/g, "$1.js$2").replace(/(["'])@wellactually\/detector-sdk\1/g, `$1${relative}$1`);
+    const text = fs.readFileSync(file, "utf8").replace(/(from\s+["']\.{1,2}\/[^"']+)\.ts(["'])/g, "$1.js$2").replace(/(["'])@wellactually\/detector-api\1/g, `$1${relative}$1`);
     fs.writeFileSync(file, text);
   }
 } finally {
@@ -141,7 +161,7 @@ write(
 
 What a [Well Actually](https://github.com/passsy/wellactually) principle's detector imports, and what its tests import to run under vitest.
 
-The source is in \`packages/detector-sdk\` on the \`main\` branch. This package contains compiled JavaScript and TypeScript declarations. Node >=22.18 is required.
+The source is in \`packages/detector-api\`, \`packages/detector-sdk\` and \`packages/core\` on the \`main\` branch. This package contains compiled JavaScript and TypeScript declarations. Node >=22.18 is required.
 
 ## Use it in a repository of principles
 

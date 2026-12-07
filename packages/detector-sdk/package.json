@@ -4,7 +4,6 @@
   "type": "module",
   "description": "Types and helpers a principle's detector may import, and what its tests import to run under vitest.",
   "exports": {
-    ".": "./src/index.ts",
     "./v3": "./src/v3.ts",
     "./v3/test": "./src/test.node.ts",
     "./v4": "./src/v4.ts",
@@ -13,7 +12,8 @@
     "./v5/test": "./src/test.node.ts"
   },
   "dependencies": {
-    "@wellactually/core": "0.1.0"
+    "@wellactually/core": "0.1.0",
+    "@wellactually/detector-api": "0.1.0"
   },
   "private": true
 }

@@ -423,3 +423,23 @@ test("a text-only MCP client receives usable inbox links without a claim of rend
     fs.rmSync(repo,{recursive:true,force:true});
   }
 });
+
+test("a card host that does not declare the UI extension still gets the card's data", async () => {
+  const repo=fs.mkdtempSync(path.join(os.tmpdir(),"wa-undeclared-card-"));
+  const client=new Client({name:"undeclared-card-test",version:"1"},{capabilities:{}});
+  const port=await freePort();
+  try {
+    await client.connect(new StdioClientTransport({
+      command:process.execPath,
+      args:[fileURLToPath(new URL("../src/main.ts",import.meta.url)),"mcp"],
+      cwd:repo,
+      env:{...(process.env as Record<string,string>),WELLACTUALLY_REVIEW_PORT:String(port),WELLACTUALLY_REVIEW_HOST:"codex"},
+    }));
+    const started=await client.callTool({name:"start_review",arguments:{repo,target:"undeclared"}});
+    expect(started.isError).not.toBe(true);
+    expect(started.structuredContent).toMatchObject({target:"undeclared",findings:[]});
+  } finally {
+    await client.close();
+    fs.rmSync(repo,{recursive:true,force:true});
+  }
+});

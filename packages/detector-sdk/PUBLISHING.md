@@ -23,7 +23,7 @@ import { detect, write } from "@wellactually/detector-sdk/v5/test";
 The SDK requires Node >=22.18.0. It contains compiled JavaScript, public type
 declarations and the real detector builder/test runtime. esbuild is its only
 runtime npm dependency. The raw `packages/detector-sdk` workspace is private and imports
-internal workspaces; never publish it directly.
+the internal `detector-api` and `core` workspaces; never publish it directly.
 
 To migrate an existing author project, install the new package, change imports
 from `@wellactually/sdk/vN` to `@wellactually/detector-sdk/vN` (including `/test`),

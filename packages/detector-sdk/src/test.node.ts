@@ -24,10 +24,10 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { answerDetect, detectorRunner, type BuiltPrinciple, type PrincipleFiles } from "@wellactually/core/node";
-import type { DetectOptions } from "./events.ts";
-import type { Ctx, Finding } from "./index.ts";
+import type { DetectOptions } from "@wellactually/detector-api/events";
+import type { Ctx, Finding } from "@wellactually/detector-api";
 
-export { command, deleted, edit, output, prompt, read, source, tool, write, type DetectOptions, type EditChange } from "./events.ts";
+export { command, deleted, edit, output, prompt, read, source, tool, write, type DetectOptions, type EditChange } from "@wellactually/detector-api/events";
 
 const runOnce = await detectorRunner();
 

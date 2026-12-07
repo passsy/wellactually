@@ -1077,3 +1077,80 @@ test("an occurrence keeps a title of its own, which can be changed and cleared",
     "Classes lack documentation",
   );
 });
+
+test("a finding carries alternative fixes, one recommended and one accepted fix by id, and a route", async () => {
+  const { zodSchema } = await import("../../review-inbox/zod-schema.mts");
+  const { CRUD_TOOLS } = await import("../../review-inbox/crud-tools.mts");
+  const at = setup();
+  const created = createFindingRecord(
+    {
+      ...at,
+      finding: {
+        title: "Loop skips nothing",
+        route: "this-change",
+        fixes: [
+          { description: "Use a `for` loop starting at index 1" },
+          { description: "Use an iterator" },
+        ],
+        recommendedFix: "F2",
+      },
+    },
+    at.repo,
+  );
+  expect(created.fixes!.map((f) => f.id)).toEqual(["F1", "F2"]);
+  expect(created.recommendedFix).toBe("F2");
+
+  // An agent adds a better fix, recommends it, accepts it for the user and routes the work to an issue.
+  const better = updateFindingRecord(
+    {
+      ...at,
+      id: created.id,
+      expectedRevision: created.revision,
+      patch: {
+        fixes: [...created.fixes!, { description: "Use `skip(1)`" }],
+        recommendedFix: "F3",
+        acceptedFix: "F3",
+        route: "issue",
+      },
+    },
+    at.repo,
+  );
+  expect(better.fixes!.map((f) => f.id)).toEqual(["F1", "F2", "F3"]);
+  expect([better.recommendedFix, better.acceptedFix, better.route]).toEqual(["F3", "F3", "issue"]);
+
+  // Dropping the fix a pick names is refused rather than leaving it dangling.
+  expect(() =>
+    updateFindingRecord(
+      { ...at, id: created.id, expectedRevision: better.revision, patch: { fixes: created.fixes } },
+      at.repo,
+    ),
+  ).toThrow("recommendedFix F3 names no fix");
+
+  const cleared = updateFindingRecord(
+    {
+      ...at,
+      id: created.id,
+      expectedRevision: better.revision,
+      patch: { route: null, acceptedFix: null },
+    },
+    at.repo,
+  );
+  expect(cleared.route).toBeUndefined();
+  expect(cleared.acceptedFix).toBeUndefined();
+  expect(() =>
+    updateFindingRecord(
+      { ...at, id: created.id, expectedRevision: cleared.revision, patch: { route: "later" } },
+      at.repo,
+    ),
+  ).toThrow("route must be one of");
+
+  const update = CRUD_TOOLS.find((t) => t.name === "update_finding")!;
+  expect(
+    zodSchema(update.inputSchema).safeParse({
+      target: "review",
+      id: "G1",
+      expectedRevision: 1,
+      patch: { route: null, recommendedFix: null, fixes: [{ id: "F1", description: "x" }] },
+    }).success,
+  ).toBe(true);
+});

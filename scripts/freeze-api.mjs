@@ -7,7 +7,7 @@
 // detector itself is built from source by the tests, nothing compiled is kept.
 import fs from "node:fs";
 import path from "node:path";
-import { API_VERSION, fileCtx, textCtx, toolCtx } from "../packages/detector-sdk/src/index.ts";
+import { API_VERSION, fileCtx, textCtx, toolCtx } from "../packages/detector-api/src/index.ts";
 import { environmentFor, shapeOf } from "../packages/core/src/node.ts";
 
 const dir = path.resolve(import.meta.dirname, `../packages/core/test/api/v${API_VERSION}`);
@@ -17,7 +17,7 @@ if (!fs.existsSync(source)) {
   throw new Error(`write ${source} first: a detector that reports a finding for everything API ${API_VERSION} promises`);
 }
 if (fs.existsSync(shape)) {
-  throw new Error(`API ${API_VERSION} is frozen already. A change to the API is a new version: raise API_VERSION in packages/detector-sdk/src/index.ts.`);
+  throw new Error(`API ${API_VERSION} is frozen already. A change to the API is a new version: raise API_VERSION in packages/detector-api/src/index.ts.`);
 }
 
 // A write that removed a line, so the shape says what a removed line is.

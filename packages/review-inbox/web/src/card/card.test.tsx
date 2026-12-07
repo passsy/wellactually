@@ -14,9 +14,11 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Finding, ReviewStatus } from "../shared/domain.ts";
+import type { FindingRecord } from "../../../model/records.mts";
 import type { Host, ToolResult, DisplayState } from "./bridge.ts";
 import { Card } from "./Card.tsx";
 import { clock } from "./clock.ts";
@@ -91,6 +93,14 @@ function hostWith(first: ReviewStatus) {
       }
       if (name === "set_note") {
         change((each) => ({ ...each, note: String(args["note"]) }));
+      }
+      if (name === "update_finding") {
+        let saved: FindingRecord | undefined;
+        change((each) => {
+          saved = { ...each.record!, ...(args["patch"] as object), revision: each.record!.revision + 1 };
+          return { ...each, record: saved };
+        });
+        return Promise.resolve({ content: [{ type: "text", text: JSON.stringify(saved) }] });
       }
       return Promise.resolve({ structuredContent: held });
     },
@@ -862,5 +872,101 @@ describe("posting the accepted queue", () => {
     const {host}=hostWith(initial);
     render(<Card host={host}/>);
     expect(screen.queryByRole("button",{name:"Post 1 accepted"})).toBeNull();
+  });
+});
+
+describe("fixes on a finding", () => {
+  it("shows the fixes and route, and accepts a fix through update_finding", async () => {
+    const user = userEvent.setup();
+    const record = {
+      id: "T1", revision: 2, title: "Day boundary uses device time", description: "", state: "open",
+      fixes: [{ id: "F1", description: "Use `toUtc()`" }, { id: "F2", description: "Pass the zone in" }],
+      recommendedFix: "F2", route: "this-change", rules: [], tags: [], evidence: [], assessments: [], links: [], history: [], origins: [], metadata: {},
+    } as unknown as FindingRecord;
+    const { host, writes } = hostWith(status({ findings: [finding({ record })] }));
+    render(<Card host={host} />);
+
+    await user.click(await screen.findByText("Day boundary uses device time"));
+    const fixes = await screen.findByRole("region", { name: "Fixes" });
+    expect(fixes).toHaveTextContent("Recommended");
+    expect(screen.getByRole("button", { name: "In this change" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getAllByRole("button", { name: "Accept" })[1]!);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Accepted" })).toBeInTheDocument();
+    });
+    expect(writes().find((call) => call.name === "update_finding")?.args).toMatchObject({
+      id: "T1", expectedRevision: 2, actor: "human", patch: { acceptedFix: "F2" },
+    });
+  });
+});
+
+describe("filtering the queue", () => {
+  const routedTo = (id: string, route: string) =>
+    ({ id, revision: 1, state: "open", route, rules: [], tags: [], evidence: [], assessments: [], links: [], history: [], origins: [], metadata: {} }) as unknown as FindingRecord;
+  const many = () =>
+    status({
+      findings: [
+        finding({ id: "G1", title: "Keep dropdown options visible", tags: ["introduced", "race"], record: routedTo("G1", "issue") }),
+        finding({ id: "G15", title: "Fit the dropdown panel", tags: ["incomplete-fix"], record: routedTo("G15", "this-change") }),
+        finding({ id: "G2", title: "Assert the gradient", tags: ["introduced"], verdict: "accepted" }),
+      ],
+    });
+  const rows = () =>
+    [...document.querySelectorAll(".queue .row .id")].map((each) => each.textContent);
+
+  it("opens search on /, finds by id or title without rating, and closes it on Escape", async () => {
+    const user = userEvent.setup();
+    const { host, writes } = hostWith(many());
+    render(<Card host={host} />);
+    await screen.findByRole("group", { name: "Tags" });
+    expect(screen.queryByRole("searchbox")).toBeNull();
+
+    await user.keyboard("/");
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+    await user.keyboard("g15");
+    expect(rows()).toEqual(["G15"]);
+    await user.clear(screen.getByRole("searchbox"));
+    await user.type(screen.getByRole("searchbox"), "dropdown");
+    expect(rows()).toEqual(["G1", "G15"]);
+    expect(writes()).toEqual([]);
+
+    await user.keyboard("{Escape}");
+    expect(rows()).toEqual(["G1", "G15", "G2"]);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    await user.keyboard("/");
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+  });
+
+  it("shows every tag and the route on a row, and filters by tag, route and pile", async () => {
+    const user = userEvent.setup();
+    const { host } = hostWith(many());
+    render(<Card host={host} />);
+    const tags = await screen.findByRole("group", { name: "Tags" });
+    const first = document.querySelector(".queue .row")!;
+    expect(first).toHaveTextContent("introduced");
+    expect(first).toHaveTextContent("race");
+    expect(first).toHaveTextContent("Issue");
+
+    await user.click(within(tags).getByRole("button", { name: /incomplete-fix/ }));
+    expect(rows()).toEqual(["G15"]);
+    await user.click(within(tags).getByRole("button", { name: /incomplete-fix/ }));
+    await user.click(within(tags).getByRole("button", { name: /introduced/ }));
+    expect(rows()).toEqual(["G1", "G2"]);
+    await user.click(within(tags).getByRole("button", { name: /introduced/ }));
+
+    const route = screen.getByRole("group", { name: "Route" });
+    await user.click(within(route).getByRole("button", { name: /In this change/ }));
+    expect(rows()).toEqual(["G15"]);
+    await user.click(within(route).getByRole("button", { name: /In this change/ }));
+    await user.click(within(document.querySelector(".queue .row") as HTMLElement).getByRole("button", { name: "Issue" }));
+    expect(rows()).toEqual(["G1"]);
+
+    await user.keyboard("/");
+    await user.keyboard("nothing like it");
+    expect(screen.getByText("No finding matches.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(rows()).toEqual(["G1", "G15", "G2"]);
   });
 });
