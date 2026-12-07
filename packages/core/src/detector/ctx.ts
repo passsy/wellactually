@@ -1,4 +1,4 @@
-import { fileCtx, textCtx, toolCtx, type Ctx } from "@wellactually/detector-sdk";
+import { fileCtx, textCtx, toolCtx, type Ctx } from "@wellactually/detector-api";
 import { matchesGlobs } from "./glob.ts";
 import type { Manifest } from "../principle/manifest.ts";
 

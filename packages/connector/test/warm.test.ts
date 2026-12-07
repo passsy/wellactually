@@ -3,7 +3,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { API_VERSION } from "@wellactually/detector-sdk";
+import { API_VERSION } from "@wellactually/detector-api";
 import { buildBundle, textCtx } from "@wellactually/core/node";
 import { runBoard, writeCached } from "../../board/src/board.ts";
 import { HookPool, warmPaths } from "../../board/src/warm.ts";

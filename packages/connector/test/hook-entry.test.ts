@@ -4,7 +4,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { build } from "esbuild";
 import { buildBundle } from "@wellactually/core/node";
-import { API_VERSION } from "@wellactually/detector-sdk";
+import { API_VERSION } from "@wellactually/detector-api";
 import { afterEach, expect, test, vi } from "vitest";
 import { writeCached, writeLockfile } from "../../board/src/board.ts";
 const roots:string[]=[];

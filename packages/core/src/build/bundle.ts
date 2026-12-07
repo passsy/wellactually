@@ -1,5 +1,5 @@
 import type { BuildFailure, Message, Plugin } from "esbuild";
-import { API_VERSION } from "@wellactually/detector-sdk";
+import { API_VERSION } from "@wellactually/detector-api";
 import { currentEngines } from "./engines.ts";
 import { LICENSE_FILE_NAMES } from "./licenses.ts";
 import { isPackageFile, packageOf, PACKAGE_DIR, PackageError, readPins, resolveInPackage, resolvePackage, TAKEN_FROM, type PackageSource } from "./packages.ts";

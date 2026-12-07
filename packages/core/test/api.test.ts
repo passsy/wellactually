@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { API_VERSION, type Ctx, type Finding } from "@wellactually/detector-sdk";
+import { API_VERSION, type Ctx, type Finding } from "@wellactually/detector-api";
 import {
   apiOf,
   applies,
@@ -80,7 +80,7 @@ describe("every version of the detector API", () => {
     expect(
       today,
       version === API_VERSION
-        ? `The event or the host functions changed. That is a new version of the detector API: raise API_VERSION in packages/detector-sdk/src/index.ts, add the step back to version ${API_VERSION} in packages/core/src/detector/api.ts, then run node scripts/freeze-api.mjs. Do not edit shape.json.`
+        ? `The event or the host functions changed. That is a new version of the detector API: raise API_VERSION in packages/detector-api/src/index.ts, add the step back to version ${API_VERSION} in packages/core/src/detector/api.ts, then run node scripts/freeze-api.mjs. Do not edit shape.json.`
         : `Version ${version} is released and principles depend on it. Fix the step in packages/core/src/detector/api.ts, not shape.json.`,
     ).toEqual(promised);
   });

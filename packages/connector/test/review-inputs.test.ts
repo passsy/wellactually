@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { buildBundle } from "@wellactually/core/node";
-import { API_VERSION } from "@wellactually/detector-sdk";
+import { API_VERSION } from "@wellactually/detector-api";
 import { writeCached, type Lockfile } from "../../board/src/board.ts";
 import {
   buildSets,

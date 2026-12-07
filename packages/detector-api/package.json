@@ -1,0 +1,14 @@
+{
+  "name": "@wellactually/detector-api",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "What a detector imports, as it runs in the isolate. The core embeds it; the detector SDK publishes it.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./events": "./src/events.ts",
+    "./v3": "./src/v3.ts",
+    "./v4": "./src/v4.ts",
+    "./v5": "./src/v5.ts"
+  },
+  "private": true
+}

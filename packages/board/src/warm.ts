@@ -23,7 +23,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import type { Ctx } from "@wellactually/detector-sdk";
+import type { Ctx } from "@wellactually/detector-api";
 import type { DetectorRun } from "@wellactually/core/node";
 import { boardHome, readCached } from "./board.ts";
 import { DetectorPool, MAX_WORKERS, type Runner, type Task, WARM_MS_PER_WORKER, warmWorkers } from "./pool.ts";
