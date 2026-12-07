@@ -17,6 +17,9 @@ import { fsHost, type ProjectFiles } from "./project.ts";
  * 2. Freeze the event of the version that was current as a type in `packages/detector-api`,
  *    point that version's file (`v<n-1>.ts`) at it, and add `v<n>.ts` for the
  *    new one. A detector says its version by importing from one of them.
+ *    Export `./v<n>` from `packages/detector-api/package.json`, and add the
+ *    re-export `packages/detector-sdk/src/v<n>.ts` with its `./v<n>` and
+ *    `./v<n>/test` exports; `scripts/release-sdk.mjs` refuses to pack otherwise.
  * 3. Add the step that turns the new event into that one to `DOWNGRADE`.
  * 4. Say in `environmentFor` which globals and host functions each version has.
  * 5. Add `test/api/v<n>`: a detector that reports one finding for each thing
