@@ -8,6 +8,9 @@ import { afterEach, expect, test } from "vitest";
 const { buildRuntime } = await import(new URL("../../../scripts/build-runtime.mjs", import.meta.url).href);
 const repo = path.resolve(import.meta.dirname, "../../..");
 const version = "0.0.0-injection-test";
+if (!fs.existsSync(path.join(repo, "packages/review-inbox/web/dist"))) {
+  throw new Error("build-runtime.test.ts packages the review inbox's web build: run `npm run build` first.");
+}
 
 const directories: string[] = [];
 afterEach(() => directories.splice(0).forEach((directory) => fs.rmSync(directory, { recursive: true, force: true })));
@@ -22,7 +25,8 @@ const roots: [string, () => string][] = [
   ["a relative path to the repository", () => path.relative(process.cwd(), repo) || "."],
   ["a symlink to the repository", () => {
     const link = path.join(temporary(), "repo");
-    fs.symlinkSync(repo, link, "dir");
+    // A junction on Windows needs no extra privileges; elsewhere the type is ignored and this is a plain symlink.
+    fs.symlinkSync(repo, link, "junction");
     return link;
   }],
 ];
