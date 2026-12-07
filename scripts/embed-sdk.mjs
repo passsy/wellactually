@@ -12,8 +12,7 @@ const dir = path.join(root, "packages/detector-api/src");
 const sources = Object.fromEntries(
   fs
     .readdirSync(dir)
-    // `*.node.ts` runs on an author's machine, outside the isolate, and is not part of what gets bundled.
-    .filter((name) => name.endsWith(".ts") && !name.endsWith(".node.ts"))
+    .filter((name) => name.endsWith(".ts"))
     .sort()
     .map((name) => [name, fs.readFileSync(path.join(dir, name), "utf8")]),
 );

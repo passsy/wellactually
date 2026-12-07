@@ -24,6 +24,13 @@ const versions = fs
   .map((name) => name.slice(0, -3))
   .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 const newest = versions.at(-1);
+// The workspace's re-exports must name the same versions, or an import that works here fails in the published package, or the other way round.
+const sdkManifest = JSON.parse(fs.readFileSync(path.join(root, "packages/detector-sdk/package.json"), "utf8"));
+for (const version of versions) {
+  if (!fs.existsSync(path.join(root, `packages/detector-sdk/src/${version}.ts`)) || !sdkManifest.exports[`./${version}`] || !sdkManifest.exports[`./${version}/test`]) {
+    throw new Error(`packages/detector-api has ${version}.ts: add packages/detector-sdk/src/${version}.ts and its exports to packages/detector-sdk/package.json`);
+  }
+}
 const write = (relative, content) => fs.writeFileSync(path.join(target, relative), content.endsWith("\n") ? content : `${content}\n`);
 
 // The code. `test.mjs` carries the builder and the isolate; esbuild stays a dependency, because it is a native binary.
@@ -77,13 +84,16 @@ try {
     { stdio: "pipe" },
   );
   // Include transitive public declarations; fail on type errors before packing. The package is flat, so the API's own imports become siblings.
+  const written = new Set();
   for (const dir of ["detector-api/src", "detector-sdk/src"]) {
     for (const name of fs.readdirSync(path.join(types, dir)).filter((name) => name.endsWith(".d.ts"))) {
       const to = name === "test.node.d.ts" ? "test.d.ts" : name;
+      if (written.has(to)) throw new Error(`Two declarations would both become ${to} in the flat package`);
+      written.add(to);
       const text = fs
         .readFileSync(path.join(types, dir, name), "utf8")
         .replace(/(from\s+["']\.\/[^"']+)\.ts(["'])/g, "$1.js$2")
-        .replace(/(["'])@wellactually\/detector-api\/([a-z0-9]+)\1/g, "$1./$2.js$1")
+        .replace(/(["'])@wellactually\/detector-api\/([^"']+)\1/g, "$1./$2.js$1")
         .replace(/(["'])@wellactually\/detector-api\1/g, "$1./index.js$1");
       write(to, text);
     }
@@ -151,7 +161,7 @@ write(
 
 What a [Well Actually](https://github.com/passsy/wellactually) principle's detector imports, and what its tests import to run under vitest.
 
-The source is in \`packages/detector-sdk\` on the \`main\` branch. This package contains compiled JavaScript and TypeScript declarations. Node >=22.18 is required.
+The source is in \`packages/detector-api\`, \`packages/detector-sdk\` and \`packages/core\` on the \`main\` branch. This package contains compiled JavaScript and TypeScript declarations. Node >=22.18 is required.
 
 ## Use it in a repository of principles
 
