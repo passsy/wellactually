@@ -1,15 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import { boardHome, readConfig } from "../board.ts";
-import { readRegistry } from "../../../review-inbox/store/registry.mts";
-import { targetPaths } from "../../../review-inbox/store/paths.mts";
-import { locked } from "../../../review-inbox/store/lock.mts";
-import { getReviewSession, noteSuggestionDelivery, type ReviewSession } from "../../../review-inbox/queues.mts";
-import { listFindingRecords } from "../../../review-inbox/crud.mts";
-import type { RecordBase } from "../../../review-inbox/model/records.mts";
-import { sendReviewEvents } from "./client.ts";
-import type { ReviewEvent, ReviewPriority, RejectedReviewEvent } from "./review-events.ts";
+import { boardHome, readConfig } from "../../board/src/board.ts";
+import { readRegistry } from "../store/registry.mts";
+import { targetPaths } from "../store/paths.mts";
+import { locked } from "../store/lock.mts";
+import { getReviewSession, noteSuggestionDelivery, type ReviewSession } from "../queues.mts";
+import { listFindingRecords } from "../crud.mts";
+import type { RecordBase } from "../model/records.mts";
+import { sendReviewEvents } from "../../board/src/registry/client.ts";
+import type { ReviewEvent, ReviewPriority, RejectedReviewEvent } from "../../board/src/registry/review-events.ts";
 
 export const REVIEW_REPORT_MS = 5 * 60_000;
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");

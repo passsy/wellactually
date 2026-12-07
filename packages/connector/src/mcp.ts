@@ -6,7 +6,7 @@ import { z } from "zod";
 import { zodSchema } from "../../review-inbox/zod-schema.mts";
 import { hasDetector } from "@wellactually/core/node";
 import { TOOLS as FINDINGS_TOOLS } from "../../review-inbox/tools.mts";
-import { REVIEW_REPORT_MS } from "../../board/src/registry/review-reports.ts";
+import { REVIEW_REPORT_MS } from "../../review-inbox/report/review-reports.mts";
 import { startInBackground } from "./hook/hook.ts";
 import { CLIENT_VERSION } from "./update.ts";
 import { ensureCodexHooks, installedByCodex } from "./codex-user-hooks.ts";

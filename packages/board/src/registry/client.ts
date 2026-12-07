@@ -282,8 +282,6 @@ export async function reportDetections(): Promise<number> {
   if (!readConfig().stats) {
     return 0;
   }
-  // A review report remains retryable even if the ordinary detection log is empty.
-  try { await (await import("./review-reports.ts")).reportPendingReviewSuggestions(); } catch { /* Reporting never fails a sync or blocks detection uploads. */ }
   try {
     return await drainDetections(async (detections) => {
       const response = await call("/api/detections", { method: "POST", body: { detections } });
