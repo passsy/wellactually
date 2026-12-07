@@ -109,3 +109,23 @@ test('the marker satisfies the injection discipline', async () => {
 
   assert.equal(solved.ok, true);
 });
+
+test("a case's principles land on the trial's board under their expert's id", async () => {
+  const runDir = mkdtempSync(join(tmpdir(), 'wellactually-eval-solve-'));
+
+  // Seeding runs the connector's `add` for each principle; a stale path to the command fails here.
+  const solved = await solve({
+    harness: stubHarness(() => {
+      /* the agent does nothing */
+    }),
+    model: 'stub-1',
+    testCase: { ...caseFor(), principles: ['passsy/good-commit-messages'] },
+    arm: { name: 'baseline', kind: 'baseline' },
+    runDir,
+  });
+
+  assert.equal(solved.ok, true);
+  const board = JSON.parse(readFileSync(join(runDir, 'home', 'board.json'), 'utf8')) as { entries: { id: string; hash: string }[] };
+  assert.deepEqual(board.entries.map((entry) => entry.id), ['passsy/good-commit-messages']);
+  assert.match(board.entries[0]?.hash ?? '', /^[0-9a-f]{16,}$/);
+}, 60_000);
