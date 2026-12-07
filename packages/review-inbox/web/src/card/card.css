@@ -277,6 +277,55 @@ body {
   border-top: 1px solid var(--line);
 }
 
+.row .tag {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+/* -- search, piles and tags above the queue -------------------------------- */
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.filters .search {
+  width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--fg);
+}
+
+.filters .search:focus {
+  outline: 2px solid color-mix(in srgb, var(--todo) 55%, transparent);
+  outline-offset: -1px;
+}
+
+.filters .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pile {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--cut);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pile.on {
+  background: color-mix(in srgb, var(--todo) 18%, var(--card));
+  color: var(--todo);
+}
+
 .row {
   display: flex;
   align-items: center;

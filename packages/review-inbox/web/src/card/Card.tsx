@@ -14,6 +14,9 @@ import { Button } from "../components/ui/button.tsx";
 
 import { ruleUrl } from "../shared/rule-url.ts";
 import { Occurrences, FindingInformation } from "../shared/Occurrences.tsx";
+import { Fixes } from "../inbox/Fixes.tsx";
+import { FILTERS, keep, matching, ROUTE_SAYS, routed } from "../inbox/filters.ts";
+import type { Route } from "../../../model/records.mts";
 import {
   Fragment,
   useEffect,
@@ -254,12 +257,21 @@ function Row({
   at,
   fresh,
   onOpen,
+  tag,
+  onTag,
+  route,
+  onRoute,
 }: {
   finding: Issue;
   at: boolean;
   fresh: boolean;
   onOpen: () => void;
+  tag: string | null;
+  onTag: (tag: string) => void;
+  route: Route | null;
+  onRoute: (route: Route) => void;
 }) {
+  const said = ROUTE_SAYS.find(([value]) => value === finding.record?.route)?.[1];
   const row = useRef<HTMLDivElement>(null);
   // Brought into view inside the queue, by moving the queue. scrollIntoView
   // would scroll every ancestor that can scroll, and the outermost one is
@@ -300,11 +312,23 @@ function Row({
         {finding.title}
       </span>
       {(finding.note ?? "") !== "" && <Noted note={finding.note ?? ""} />}
-      {finding.tags?.[0] !== undefined && (
-        <span className="tag">
-          <Tag>{finding.tags[0]}</Tag>
-        </span>
-      )}
+      {/* Their own click, so picking a chip filters instead of opening the row. */}
+      <span className="tag" onClick={(event) => event.stopPropagation()}>
+        {said !== undefined && (
+          <button
+            type="button"
+            className={cn("pile", finding.record?.route === route && "on")}
+            onClick={() => onRoute(finding.record!.route!)}
+          >
+            {said}
+          </button>
+        )}
+        {(finding.tags ?? []).map((name) => (
+          <Tag key={name} on={name === tag} onPick={() => onTag(name)}>
+            {name}
+          </Tag>
+        ))}
+      </span>
       <span className="where font-mono text-muted">
         {last}:{finding.anchor.line}
       </span>
@@ -539,6 +563,7 @@ function One({
         <div className="body">
           <Markdown body={finding.body} />
         </div>
+        {finding.record && <Fixes record={finding.record} save={status.readOnly ? undefined : review.saveFinding} />}
         {finding.record && <FindingInformation record={finding.record} />}
         {/* Keyed by the finding, so a draft never follows the reader to the next one. */}
         {!status.readOnly && <NoteBox
@@ -685,6 +710,115 @@ function FixButton({
   );
 }
 
+/** The browser's piles, less the two that need what only the browser remembers: what was read and what was flagged. */
+const CARD_FILTERS = FILTERS.filter((each) => each.value !== "new" && each.value !== "flagged");
+
+function Filters({
+  findings,
+  query,
+  onQuery,
+  pile,
+  onPile,
+  tag,
+  onTag,
+  route,
+  onRoute,
+  searching,
+  onClose,
+}: {
+  findings: Finding[];
+  query: string;
+  onQuery: (query: string) => void;
+  pile: string;
+  onPile: (pile: string) => void;
+  tag: string | null;
+  onTag: (tag: string | null) => void;
+  route: Route | null;
+  onRoute: (route: Route | null) => void;
+  searching: boolean;
+  onClose: () => void;
+}) {
+  // Each count is what choosing it would show, given the other choices.
+  const searched = matching(findings, query);
+  const piles = CARD_FILTERS.map((each) => ({
+    ...each,
+    count: keep(routed(searched, route), each.value, {}, tag).length,
+  })).filter((each) => each.value === "" || each.value === pile || each.count > 0);
+  const routes = ROUTE_SAYS.map(([value, says]) => ({
+    value,
+    says,
+    count: routed(keep(searched, pile, {}, tag), value).length,
+  })).filter((each) => each.value === route || each.count > 0);
+  const inPile = keep(routed(searched, route), pile, {});
+  const tags = new Map<string, number>();
+  if (tag) tags.set(tag, 0);
+  for (const each of inPile)
+    for (const name of each.tags ?? []) tags.set(name, (tags.get(name) ?? 0) + 1);
+  return (
+    <div className="filters">
+      {(searching || query !== "") && (
+        <input
+          // Mounted by "/", so it takes the keyboard as it appears.
+          autoFocus
+          type="search"
+          className="search"
+          aria-label="Search findings by id or title"
+          placeholder="Search id or title"
+          value={query}
+          onChange={(event) => onQuery(event.target.value)}
+          onBlur={(event) => {
+            if (event.target.value === "") onClose();
+          }}
+        />
+      )}
+      <div className="chips" role="group" aria-label="Show">
+        {piles.map((each) => (
+          <button
+            key={each.value}
+            type="button"
+            className={cn("pile", each.value === pile && "on")}
+            aria-pressed={each.value === pile}
+            onClick={() => onPile(each.value)}
+          >
+            {each.says} <span className="text-muted">{each.count}</span>
+          </button>
+        ))}
+      </div>
+      {routes.length > 0 && (
+        <div className="chips" role="group" aria-label="Route">
+          {routes.map((each) => (
+            <button
+              key={each.value}
+              type="button"
+              className={cn("pile", each.value === route && "on")}
+              aria-pressed={each.value === route}
+              onClick={() => onRoute(each.value === route ? null : each.value)}
+            >
+              {each.says} <span className="text-muted">{each.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {tags.size > 0 && (
+        <div className="chips" role="group" aria-label="Tags">
+          {[...tags]
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+            .map(([name, count]) => (
+              <Tag
+                key={name}
+                on={name === tag}
+                title={`${count} shown`}
+                onPick={() => onTag(name === tag ? null : name)}
+              >
+                {name} {count}
+              </Tag>
+            ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Card({ host }: { host: Host }) {
   const review = useReview(host);
   const { status } = review;
@@ -692,20 +826,26 @@ export function Card({ host }: { host: Host }) {
   const [open, setOpen] = useState<string | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  const [searching, setSearching] = useState(false);
+  const [route, setRoute] = useState<Route | null>(null);
+  const [query, setQuery] = useState("");
+  const [pile, setPile] = useState("");
+  const [tag, setTag] = useState<string | null>(null);
   // Set when N is pressed on a finding that is not open yet: the box it asks
   // for does not exist until the next draw.
   const wantsNote = useRef(false);
 
   const findings = status?.findings ?? [];
-  const issues: Issue[] = findings;
+  const issues: Issue[] = keep(routed(matching(findings, query), route), pile, {}, tag);
   const here = issues.find((each) => each.id === cursor) ?? issues[0] ?? null;
+  // Looked up in all of them: a finding open for reading stays open when a filter drops it.
   const shown =
-    open === null ? null : (issues.find((each) => each.id === open) ?? null);
+    open === null ? null : (findings.find((each) => each.id === open) ?? null);
 
   // Which findings a reader who was already looking has not seen arrive.
   // The first draw is not news: a card opened halfway through a run would
   // otherwise announce everything found so far at once.
-  const ids = issues.map((each) => each.id).join(" ");
+  const ids = findings.map((each) => each.id).join(" ");
   const [seen, setSeen] = useState<ReadonlySet<string> | null>(null);
   const first = useRef(true);
   const loaded = status !== null;
@@ -757,6 +897,23 @@ export function Card({ host }: { host: Host }) {
     const press = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key;
+      if (event.target instanceof HTMLInputElement) {
+        // The search box keeps its letters; Escape empties it, then leaves it.
+        if (key === "Escape") {
+          if (event.target.value !== "") setQuery("");
+          else setSearching(false);
+          event.preventDefault();
+        } else if (key === "ArrowDown" || key === "Enter") {
+          event.target.blur();
+          event.preventDefault();
+        }
+        return;
+      }
+      if (key === "/" && open === null) {
+        setSearching(true);
+        event.preventDefault();
+        return;
+      }
       if (event.target instanceof HTMLTextAreaElement) {
         // Typing is typing. Only Escape means something else in here.
         if (key === "Escape") {
@@ -874,8 +1031,38 @@ export function Card({ host }: { host: Host }) {
           }}
         />
       ) : (
-        issues.length > 0 && (
+        findings.length > 0 && (
           <>
+            <Filters
+              findings={findings}
+              query={query}
+              onQuery={setQuery}
+              pile={pile}
+              onPile={setPile}
+              tag={tag}
+              onTag={setTag}
+              route={route}
+              onRoute={setRoute}
+              searching={searching}
+              onClose={() => setSearching(false)}
+            />
+            {issues.length === 0 && (
+              <p className="aside">
+                No finding matches.{" "}
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => {
+                    setQuery("");
+                    setRoute(null);
+                    setPile("");
+                    setTag(null);
+                  }}
+                >
+                  Clear filters
+                </button>
+              </p>
+            )}
             <div className="queue">
               {issues.map((each) => (
                 <Fragment key={each.id}>
@@ -887,6 +1074,10 @@ export function Card({ host }: { host: Host }) {
                       setCursor(each.id);
                       setOpen(each.id);
                     }}
+                    tag={tag}
+                    onTag={(name) => setTag(name === tag ? null : name)}
+                    route={route}
+                    onRoute={(value) => setRoute(value === route ? null : value)}
                   />
                 </Fragment>
               ))}
@@ -903,6 +1094,9 @@ export function Card({ host }: { host: Host }) {
                 )}
                 <span>
                   <Key>↵</Key> read
+                </span>
+                <span>
+                  <Key>/</Key> search
                 </span>
                 {here && !status.readOnly && (
                   <span>
