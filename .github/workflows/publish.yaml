@@ -15,6 +15,11 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    # The npm workspace and its lockfile live in packages/.
+    working-directory: packages
+
 concurrency:
   group: npm-release
   cancel-in-progress: false
@@ -75,9 +80,9 @@ jobs:
         with:
           name: wellactually-release
           path: |
-            .artifacts/*.tgz
-            .artifacts/pack.json
-            .artifacts/marketplace.json
+            packages/.artifacts/*.tgz
+            packages/.artifacts/pack.json
+            packages/.artifacts/marketplace.json
           if-no-files-found: error
           # Only the generated allowlist above is uploaded, not the whole dot-directory.
           include-hidden-files: true
@@ -99,7 +104,7 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: wellactually-release
-          path: .artifacts
+          path: packages/.artifacts
       - name: Stage the exact tested tarball with provenance (no install scripts)
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -108,6 +113,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: wellactually-stage
-          path: .artifacts/stage.json
+          path: packages/.artifacts/stage.json
           include-hidden-files: true
           if-no-files-found: ignore

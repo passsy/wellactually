@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    # The npm workspace and its lockfile live in packages/.
+    working-directory: packages
+
 jobs:
   package:
     runs-on: ubuntu-latest
@@ -18,6 +23,7 @@ jobs:
           node-version: 'lts/*'
           check-latest: true
           cache: npm
+          cache-dependency-path: packages/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run build
@@ -38,7 +44,7 @@ jobs:
         run: npm run test:package -- --artifacts .artifacts/local --local-marketplace "$RUNNER_TEMP/wellactually-local"
       - name: Keep generated output out of Git
         run: |
-          test -z "$(git ls-files -- dist opencode/dist opencode/skills 'skills/review/scripts/*.mjs')"
+          test -z "$(git ls-files -- plugin/dist plugin/opencode 'plugin/skills/review/scripts/*.mjs')"
           git diff --exit-code
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -67,9 +73,9 @@ jobs:
         with:
           name: wellactually-package
           path: |
-            .artifacts/*.tgz
-            .artifacts/pack.json
-            .artifacts/marketplace.json
+            packages/.artifacts/*.tgz
+            packages/.artifacts/pack.json
+            packages/.artifacts/marketplace.json
           if-no-files-found: error
           # Only the generated allowlist above is uploaded, not the whole dot-directory.
           include-hidden-files: true
