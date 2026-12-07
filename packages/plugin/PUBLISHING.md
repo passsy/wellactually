@@ -7,7 +7,7 @@ committed `dist/` trees or mirrored OpenCode/pi skills.
 ## Install paths
 
 Claude Code and Codex retain the `wellactually@wellactually` identity. Both
-use `.claude-plugin/marketplace.json`, which pins an exact published npm
+use `.claude-plugin/marketplace.json` at the repository root, which pins an exact published npm
 version. Keep this as the only marketplace catalog: an
 `.agents/plugins/marketplace.json` would take precedence in Codex and could
 bypass the published package. `scripts/version.mjs` updates the shared catalog
@@ -18,6 +18,8 @@ OpenCode installs with `opencode plugin add wellactually`, pi with `pi install n
 Both load the published npm package; the repository is not an install source for them.
 
 ## Build and validate
+
+Run every command and read every path below from `packages/`, the npm workspace, unless it names the repository root.
 
 Development tooling needs Node >=22.18. Installed packages support Node >=20.
 Use the latest maintained LTS for development and installation. Node 20 is EOL;
@@ -34,7 +36,7 @@ npm run package -- --version <new-version>
 npm run test:package
 ```
 
-Development runtime output goes to ignored `dist/`; the npm archive and candidate
+Development runtime output goes to ignored `plugin/dist/`; the npm archive and candidate
 catalog go to ignored `.artifacts/`. Packaging reads authored skills and generates
 both host layouts with tiny launchers for a single compiled review helper.
 
@@ -53,7 +55,7 @@ Preserve those limits when describing a release.
 ## Local testing without publishing
 
 For maintainers testing uncommitted or branch changes before any npm release,
-run these commands from the repository root after `npm ci --ignore-scripts`.
+run these commands from `packages/` after `npm ci --ignore-scripts`.
 The selected host CLI must be available on your PATH. No npm account or release
 approval is needed.
 
@@ -254,7 +256,7 @@ not prove that the archive is publicly downloadable.
 ### 4. Verify publication and optionally invite testers
 
 Download the `wellactually-release` artifact from that exact Actions run into a
-fresh directory. From the repository root, verify its `pack.json` against the
+fresh directory. From `packages/`, verify its `pack.json` against the
 public npm metadata and downloaded bytes:
 
 ```sh
@@ -313,11 +315,11 @@ explicit action. Verify natural fixed-event delivery after its grace/throttle
 rather than fabricating a fix.
 
 The Codex plugin declares no hooks of its own (`"hooks": {"hooks": {}}` in
-`.codex-plugin/plugin.json`), since Codex fingerprints a plugin folder and would
+`plugin/.codex-plugin/plugin.json`), since Codex fingerprints a plugin folder and would
 ask for a new `/hooks` review after every update. Its MCP server adds the hooks
 to the user's `~/.codex/hooks.json` instead, running `~/.wellactually/codex-hook.mjs`,
 whose trust survives updates. Changing an entry, such as a matcher in
-`hooks/hooks.json` or a timeout, does cost every Codex user one more review.
+`plugin/hooks/hooks.json` or a timeout, does cost every Codex user one more review.
 Do not write trust hashes programmatically. Review stores and credentials
 remain outside plugin caches.
 

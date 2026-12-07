@@ -11,6 +11,8 @@ It is a handful of handcrafted cases, each with a real principle, that ask wheth
 
 ## Running it
 
+Run it from `packages/`, the npm workspace.
+
 ```bash
 node evaluator/run.ts --agent codex --judge-model codex:gpt-5.6-terra
 ```
@@ -34,7 +36,7 @@ Start with a trial's `trial.md`: the prompt, the exact advice the hook handed ov
 | arm | what the agent gets |
 | --- | --- |
 | `baseline` | no hooks, no MCP server: the floor |
-| `plugin` | this working tree's hook with every event and matcher from `hooks/hooks.json`, and the plugin's MCP server |
+| `plugin` | this working tree's hook with every event and matcher from `plugin/hooks/hooks.json`, and the plugin's MCP server |
 | `framing:<file.ts>` | the same, with `frameEvents` from that module instead of the shipped one |
 
 The framing arm is the reason this exists.

@@ -158,7 +158,7 @@ Posting accepted findings to the PR is a separate explicit action.
 
 All four hosts install the same prebuilt npm package. The marketplace pins a
 published version; installation does not build source or run lifecycle scripts.
-[Release process](packages/connector/PUBLISHING.md).
+[Release process](packages/plugin/PUBLISHING.md).
 
 ## Write a principle
 
@@ -195,22 +195,22 @@ A principle written against `v3` keeps running as it was.
 
 | Path | What it is |
 | --- | --- |
-| `hooks`, `skills` | The plugin: when the hook runs, and the skills such as `login`, `sync` and `audit`. |
-| `dist` | Ignored development build output; install payloads are published to npm. |
+| `.claude-plugin/marketplace.json` | The catalog Claude Code and Codex read from the root of this repository; it installs the published npm package. |
+| `packages` | The npm workspace: one `package.json` and one lockfile for everything below. Run npm commands here. |
+| `packages/plugin` | The published `wellactually` package: the hooks, skills and plugin manifests, the host adapters, the MCP server and the `wellactually` command. |
 | `packages/core` | Builds, checks and runs principles: the isolate, the bundler and the tests. |
 | `packages/detector-api` | The types and helpers a detector may import, as they run in the isolate. |
 | `packages/detector-sdk` | The published SDK: the detector API, and the test harness a principle's tests run under vitest. |
-| `packages/connector` | Connects agent hosts: the hooks, the host adapters, the MCP server and the `wellactually` command. |
 | `packages/board` | The advisory board on this machine: which principles run, their detectors and the registry sync. |
 | `packages/review-inbox` | Review sessions, findings and verdicts, and the Review Inbox and review card that show them. |
-| `evaluator` | Checks with real agents that the framing around advice moves them the right way. |
-| `scripts` | Builds `dist`, sets the version of a release, packs the detector SDK. |
+| `packages/evaluator` | Checks with real agents that the framing around advice moves them the right way. |
+| `packages/scripts` | Builds `packages/plugin/dist`, packs the plugin and the detector SDK, sets the version of a release. |
 
 The registry is not in this repository.
 
 ## Build it yourself
 
-Testing and release procedures live with each package: [plugin](packages/connector/PUBLISHING.md)
+Testing and release procedures live with each package: [plugin](packages/plugin/PUBLISHING.md)
 and [detector SDK](packages/detector-sdk/PUBLISHING.md). Keep documentation current;
 plans, proposals and historical reports belong in issues and pull requests.
 
@@ -220,6 +220,7 @@ Node 22 and 24 releases, and the latest stable Node release. Host applications
 may impose a higher Node requirement of their own.
 
 ```bash
+cd packages
 npm ci --ignore-scripts
 npm run build
 npm test
@@ -227,11 +228,14 @@ npm run package
 npm run test:package
 ```
 
-The local runtime goes in ignored `dist/`. The installable package goes in
-ignored `.artifacts/`. Generated bundles and mirrored skills are not committed.
+The local runtime goes in ignored `packages/plugin/dist/`.
+The installable package goes in ignored `packages/.artifacts/`.
+Generated bundles and mirrored skills are not committed.
 CI builds and exercises the packed archive outside the checkout.
 
 ## Test a local plugin build
+
+From `packages/`:
 
 ```bash
 npm run install:local -- --host codex
@@ -240,9 +244,9 @@ npm run install:local -- --host codex
 
 This builds a private local tarball and switches the selected host to it. Use
 `npm run package:local` to prepare it without changing host configuration.
-See [local testing and restoring npm installs](packages/connector/PUBLISHING.md#local-testing-without-publishing).
+See [local testing and restoring npm installs](packages/plugin/PUBLISHING.md#local-testing-without-publishing).
 To let users test an exact published npm version before the public marketplace
-pins change, follow [published-package testing](packages/connector/PUBLISHING.md#test-a-published-npm-version-before-marketplace-promotion).
+pins change, follow [published-package testing](packages/plugin/PUBLISHING.md#test-a-published-npm-version-before-marketplace-promotion).
 
 ## Release
 
@@ -252,10 +256,10 @@ it on npm with 2FA; all versions use `latest`. Optionally let users test that
 exact npm version through a local catalog while the public marketplace stays
 pinned to the previous release. After artifact verification and testing, promote
 the exact marketplace pins in a separate PR. npm approval does
-not automatically promote them. See the [maintainer release process](packages/connector/PUBLISHING.md#maintainer-release-process).
+not automatically promote them. See the [maintainer release process](packages/plugin/PUBLISHING.md#maintainer-release-process).
 
-The detector authoring package, `@wellactually/detector-sdk`, has an independent
-release workflow and version. Build and test its npm archive with:
+The detector authoring package, `@wellactually/detector-sdk`, has an independent release workflow and version.
+Build and test its npm archive from `packages/` with:
 
 ```bash
 npm run package:sdk -- --version 0.1.0

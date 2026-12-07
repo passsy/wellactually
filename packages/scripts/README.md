@@ -1,9 +1,8 @@
 # Build and release scripts
 
-These scripts build, test and stage the current packages. Run npm commands from
-the repository root. Publishing procedures live in
-[the plugin package](../packages/connector/PUBLISHING.md) and
-[the detector SDK package](../packages/detector-sdk/PUBLISHING.md).
+These scripts build, test and stage the current packages.
+Run npm commands from `packages/`, the npm workspace.
+Publishing procedures live in [the plugin package](../plugin/PUBLISHING.md) and [the detector SDK package](../detector-sdk/PUBLISHING.md).
 
 | Script | Caller or maintainer use | Purpose |
 | --- | --- | --- |
