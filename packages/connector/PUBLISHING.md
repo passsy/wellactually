@@ -1,7 +1,7 @@
 # npm distribution and releases
 
 All four hosts install one prebuilt `wellactually` npm package. Git contains
-source, native manifests and small compatibility adapters; it contains no
+source and native manifests; it contains no
 committed `dist/` trees or mirrored OpenCode/pi skills.
 
 ## Install paths
@@ -14,12 +14,8 @@ bypass the published package. `scripts/version.mjs` updates the shared catalog
 during promotion. Hosts fetch ready-to-run files without lifecycle scripts;
 the Git source tree has no runnable bundles.
 
-New OpenCode installs use `opencode plugin add wellactually`; pi uses
-`pi install npm:wellactually`. Existing Git sources keep working: `opencode/`
-exports and `compat/pi.mjs` import the `wellactually-runtime` npm alias. The Git
-root pi manifest finds its namespaced skills in that dependency. Both aliases
-pin the same published version as the catalog. They perform no downloads or
-builds while the agent runs.
+OpenCode installs with `opencode plugin add wellactually`, pi with `pi install npm:wellactually`.
+Both load the published npm package; the repository is not an install source for them.
 
 ## Build and validate
 
@@ -44,7 +40,7 @@ both host layouts with tiny launchers for a single compiled review helper.
 
 Packed-product tests install outside the checkout, offline with scripts disabled,
 and exercise four host entrypoints, MCP CRUD, card/inbox assets, version identity,
-PNG icons and compatibility adapter contracts. CI builds and stages on the
+and PNG icons. CI builds and stages on the
 latest LTS (`lts/*`), then tests the same archive on Node 20.0.0, the latest
 Node 22 and 24 releases, and the latest stable release (`node`). The exact minimum
 check deliberately stays on 20.0.0; replacing it with latest would stop validating
@@ -293,8 +289,8 @@ node scripts/version.mjs <published-version>
 npm install --package-lock-only --ignore-scripts
 ```
 
-Review the exact pins in the shared Claude/Codex catalog, host manifests,
-OpenCode and pi compatibility dependencies, and lockfile. Add the release to
+Review the exact pins in the shared Claude/Codex catalog, host manifests and
+lockfile. Add the release to
 the top-level `CHANGELOG.md`, with a diff link to the previous tag. Include any
 required release documentation updates. Open a promotion PR, let its checks
 pass, then merge it.
@@ -341,11 +337,9 @@ broken release running there. Roll forward instead: fix it and release a higher
 version. A release from before 0.14.0 brings its own Codex hooks again, which
 the launcher then leaves alone, and users trust them once more.
 
-For Claude Code, OpenCode and pi, pin the catalog and both compatibility dependencies to a previously published
-npm version, refresh the lockfile and push. To restore a historical Git-based
-catalog, restore its built payload from the same historical revision too. Never
-point a Git installer at a source-only tree without its npm adapter. Leave stored
-findings and telemetry untouched.
+For Claude Code, pin the catalog to a previously published npm version, refresh the lockfile and push.
+OpenCode and pi users install from npm, so a fix reaches them as a newer release.
+Leave stored findings and telemetry untouched.
 
 ## References
 

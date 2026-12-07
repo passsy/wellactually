@@ -44,7 +44,6 @@ write("opencode/skills/wellactually-review/scripts/review.mjs", 'import "../../.
 write("README.md", fs.readFileSync(path.join(root, "README.md"), "utf8")
   .replace(/^.*<img[^\n]*#gh-dark-mode-only[^\n]*>\r?\n/gm, "")
   .replaceAll("#gh-light-mode-only", "")
-  .replaceAll("compat/README.md", "https://github.com/passsy/wellactually/blob/main/compat/README.md")
   .replaceAll("packages/connector/PUBLISHING.md", "PUBLISHING.md")
   .replaceAll("packages/detector-sdk/PUBLISHING.md", "https://github.com/passsy/wellactually/blob/main/packages/detector-sdk/PUBLISHING.md"));
 write("PUBLISHING.md", fs.readFileSync(path.join(root, "packages/connector/PUBLISHING.md"), "utf8")
@@ -85,21 +84,6 @@ for (const plugin of marketplace.plugins) {
   plugin.source = { source: "npm", package: manifest.name, version };
 }
 fs.writeFileSync(path.join(artifacts, "marketplace.json"), `${JSON.stringify(marketplace, null, 2)}\n`);
-// Existing OpenCode/pi users may keep a Git source. After the registry gate,
-// these authored adapters let their normal package manager fetch the same npm
-// artifact. They do not build or download anything while the agent is running.
-const compat = path.join(artifacts, "git-compat");
-fs.rmSync(compat, { recursive: true, force: true });
-const compatWrite = (file, content) => {
-  fs.mkdirSync(path.dirname(path.join(compat, file)), { recursive: true });
-  fs.writeFileSync(path.join(compat, file), content);
-};
-const dependency = { "wellactually-runtime": `npm:wellactually@${version}` };
-compatWrite("root/package.json", `${JSON.stringify({ ...readJson("package.json"), dependencies: { ...readJson("package.json").dependencies, ...dependency }, pi: { extensions: ["./compat/pi.mjs"], skills: ["./node_modules/wellactually-runtime/opencode/skills"] } }, null, 2)}\n`);
-compatWrite("root/compat/pi.mjs", 'export { default } from "wellactually-runtime/pi";\n');
-compatWrite("opencode/package.json", `${JSON.stringify({ ...readJson("opencode/package.json"), version, dependencies: dependency }, null, 2)}\n`);
-compatWrite("opencode/index.mjs", 'export { default } from "wellactually-runtime";\n');
-compatWrite("opencode/tui.mjs", 'export { default } from "wellactually-runtime/tui";\n');
 const packed = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", artifacts], { cwd: stage, encoding: "utf8" }))[0];
 fs.writeFileSync(path.join(artifacts, "pack.json"), `${JSON.stringify(packed, null, 2)}\n`);
 console.log(`Packed ${packed.filename}: ${packed.size} bytes compressed, ${packed.unpackedSize} bytes unpacked; ${packed.integrity}`);

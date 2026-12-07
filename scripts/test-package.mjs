@@ -55,26 +55,6 @@ try {
     assert.notEqual(publicPackage.private, true, "Local preparation must not replace the release artifact");
     console.log("Local marketplace: private package, immutable version and isolated release output passed");
   }
-  for (const host of ["root", "opencode"]) {
-    const source = path.join(artifacts, "git-compat", host);
-    const bridge = path.join(temp, `git-${host}`);
-    fs.cpSync(source, bridge, { recursive: true });
-    const proposed = read(path.join(bridge, "package.json"));
-    assert.equal(proposed.dependencies["wellactually-runtime"], `npm:wellactually@${manifest.version}`);
-    // Test the exact wrappers against this tarball before it is published. The
-    // fixture omits monorepo development workspaces and substitutes a local
-    // archive for the registry alias; registry installation remains a gate.
-    fs.writeFileSync(path.join(bridge, "package.json"), JSON.stringify({ name: `wellactually-git-${host}-test`, private: true, type: "module", dependencies: { "wellactually-runtime": `file:${path.join(artifacts, packed.filename)}` } }));
-    execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false"], { cwd: bridge, encoding: "utf8", timeout: 30_000 });
-    if (host === "root") {
-      assert.equal(typeof (await import(pathToFileURL(path.join(bridge, proposed.pi.extensions[0])))).default, "function");
-      assert(fs.existsSync(path.join(bridge, proposed.pi.skills[0], "wellactually-review/SKILL.md")));
-    } else {
-      assert.equal((await import(pathToFileURL(path.join(bridge, "index.mjs")))).default.id, "wellactually");
-      assert.equal((await import(pathToFileURL(path.join(bridge, "tui.mjs")))).default.id, "wellactually");
-    }
-  }
-  console.log("Legacy Git adapters: shared prebuilt dependency and skill paths passed");
   assert.equal(packed.files.filter(({ path }) => path.endsWith("wellactually.mjs")).length, 1);
   assert.equal(packed.files.filter(({ path }) => path.endsWith("dist/review.mjs")).length, 1);
   assert(!packed.files.some(({ path }) => /(^|\/)(node_modules|\.well-actually|\.git)\/|\.(ts|mts|map)$/.test(path)));

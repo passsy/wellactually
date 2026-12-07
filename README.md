@@ -79,7 +79,6 @@ opencode plugin add wellactually
 
 Then open OpenCode and type `@wellactually-login`.
 `opencode plugin add` needs OpenCode 2.
-OpenCode 1 from version 1.18.29 runs the plugin too, from a clone of this repository, as [the install guide](https://wellactually.dev/docs/getting-started/install#opencode) shows, and there the skill is `/wellactually-login`.
 
 pi:
 
@@ -159,8 +158,7 @@ Posting accepted findings to the PR is a separate explicit action.
 
 All four hosts install the same prebuilt npm package. The marketplace pins a
 published version; installation does not build source or run lifecycle scripts.
-Existing OpenCode/pi Git install sources remain supported through small adapters
-that depend on that same npm package. [Release process](packages/connector/PUBLISHING.md).
+[Release process](packages/connector/PUBLISHING.md).
 
 ## Write a principle
 
@@ -199,8 +197,6 @@ A principle written against `v3` keeps running as it was.
 | --- | --- |
 | `hooks`, `skills` | The plugin: when the hook runs, and the skills such as `login`, `sync` and `audit`. |
 | `dist` | Ignored development build output; install payloads are published to npm. |
-| [`compat`](compat/README.md) | pi adapter for existing Git installs, loading the pinned npm runtime. |
-| `opencode` | Compatibility adapters for existing Git installs, loading the npm runtime. |
 | `packages/core` | Builds, checks and runs principles: the isolate, the bundler and the tests. |
 | `packages/detector-api` | The types and helpers a detector may import, as they run in the isolate. |
 | `packages/detector-sdk` | The published SDK: the detector API, and the test harness a principle's tests run under vitest. |
@@ -208,7 +204,7 @@ A principle written against `v3` keeps running as it was.
 | `packages/board` | The advisory board on this machine: which principles run, their detectors and the registry sync. |
 | `packages/review-inbox` | Review sessions, findings and verdicts, and the Review Inbox and review card that show them. |
 | `evaluator` | Checks with real agents that the framing around advice moves them the right way. |
-| `scripts` | Builds `dist` and `opencode`, sets the version of a release, packs the detector SDK. |
+| `scripts` | Builds `dist`, sets the version of a release, packs the detector SDK. |
 
 The registry is not in this repository.
 
@@ -255,7 +251,7 @@ new version and `publish` enabled to build, test and stage the archive. Approve
 it on npm with 2FA; all versions use `latest`. Optionally let users test that
 exact npm version through a local catalog while the public marketplace stays
 pinned to the previous release. After artifact verification and testing, promote
-the exact marketplace and compatibility pins in a separate PR. npm approval does
+the exact marketplace pins in a separate PR. npm approval does
 not automatically promote them. See the [maintainer release process](packages/connector/PUBLISHING.md#maintainer-release-process).
 
 The detector authoring package, `@wellactually/detector-sdk`, has an independent

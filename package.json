@@ -11,14 +11,6 @@
   "engines": {
     "node": ">=22.18.0"
   },
-  "pi": {
-    "extensions": [
-      "./compat/pi.mjs"
-    ],
-    "skills": [
-      "./node_modules/wellactually-runtime/opencode/skills"
-    ]
-  },
   "workspaces": [
     "packages/*"
   ],
@@ -46,8 +38,5 @@
     "@types/node": "^24.0.0",
     "typescript": "~5.9.0",
     "vitest": "^4.0.0"
-  },
-  "dependencies": {
-    "wellactually-runtime": "npm:wellactually@0.14.0"
   }
 }
