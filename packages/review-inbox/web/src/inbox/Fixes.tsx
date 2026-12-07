@@ -8,9 +8,10 @@ import { State } from "../shared/chips.tsx";
 
 /** What each route costs, so the choice reads as a consequence and not a label. */
 const MEANS: Record<Route, string> = {
+  "before-this-change": "Own PR first, this one stacks on it",
   "this-change": "Blocks the merge",
   "follow-up-pr": "Right after merge, own branch",
-  issue: "Tracked, not scheduled",
+  issue: "Tracked here or upstream, not scheduled",
 };
 
 /**

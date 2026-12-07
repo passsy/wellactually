@@ -69,8 +69,8 @@ export interface Fix {
   /** Markdown with inline code or a diff fence. */
   description: string;
 }
-/** Where the work for a finding lands: in the reviewed change, a follow-up pull request, or an issue. */
-export const ROUTES = ["this-change", "follow-up-pr", "issue"] as const;
+/** Where the work for a finding lands: a pull request the reviewed change stacks on, the reviewed change itself, a follow-up pull request, or an issue. */
+export const ROUTES = ["before-this-change", "this-change", "follow-up-pr", "issue"] as const;
 export type Route = (typeof ROUTES)[number];
 export type FindingVerdict = "undecided" | "accepted" | "invalid" | "tolerated";
 export interface FindingRecord extends RecordBase {

@@ -13,9 +13,11 @@ Confirm the current source and the full linked principle advice with get_princip
 Work on the finding's `acceptedFix`, else its `recommendedFix`, else your own choice, and honor the user's note over all of them.
 Then act on the finding's `route`:
 - `this-change` or no route: fix it in the reviewed change, as below.
-- `issue`: open an issue in the reviewed repository that names the defect, its locations and the chosen fix.
+- `issue`: open an issue in the repository where the defect lives, the reviewed one or upstream, that names the defect, its locations and the chosen fix.
   Link it on the finding with kind `issue` and leave the finding open.
   Do not change code for it.
+- `before-this-change`: make the fix on its own branch from the reviewed change's base and open a pull request for it, then rebase the reviewed change onto that branch.
+  Link the pull request with kind `pr`, and close the finding as resolved only once that pull request is merged.
 - `follow-up-pr`: start a subagent, if your host has one, to make the fix on its own branch and open a follow-up pull request; otherwise do it yourself after the reviewed change, never inside it.
   Link the pull request with kind `pr`, and close the finding as resolved only once that pull request is merged.
 

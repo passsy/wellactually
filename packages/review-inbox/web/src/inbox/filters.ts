@@ -106,6 +106,7 @@ export function matching(findings: Finding[], query: string): Finding[] {
 
 /** Where a finding's work lands, as the inbox and the card say it. */
 export const ROUTE_SAYS: [Route, string][] = [
+  ["before-this-change", "Before this change"],
   ["this-change", "In this change"],
   ["follow-up-pr", "Follow-up PR"],
   ["issue", "Issue"],

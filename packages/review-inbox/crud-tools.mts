@@ -120,10 +120,10 @@ const finding = {
   route: {
     anyOf: [
       { type: "null" },
-      { type: "string", enum: ["this-change", "follow-up-pr", "issue"] },
+      { type: "string", enum: ["before-this-change", "this-change", "follow-up-pr", "issue"] },
     ],
     description:
-      "Where the work lands. this-change: fix it in the reviewed change before it merges. follow-up-pr: a separate pull request after this one. issue: track it as an issue. Usually set; independent of scope tags. Null clears it.",
+      "Where the work lands. before-this-change: a separate pull request that merges first, and the reviewed change stacks on it. this-change: fix it in the reviewed change before it merges. follow-up-pr: a separate pull request after this one. issue: track it as an issue, in the reviewed repository or upstream where the defect lives. Usually set; independent of scope tags. Null clears it.",
   },
   origins: entries(
     { run: string, source: string, unit: string, rule: string, quote: string },
