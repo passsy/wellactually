@@ -16,17 +16,21 @@ Then act on the finding's `route`:
 - `issue`: open an issue in the repository where the defect lives, the reviewed one or upstream, that names the defect, its locations and the chosen fix.
   Link it on the finding with kind `issue` and leave the finding open.
   Do not change code for it.
-- `before-this-change`: make the fix on its own branch from the reviewed change's base and open a pull request for it, then rebase the reviewed change onto that branch.
-  When the reviewed change already has an open pull request, retarget it to the new branch so its diff leaves out the prerequisite, and hold it as a draft so it cannot merge into the prerequisite.
-  Once the prerequisite merges, replay only the reviewed change's own commits onto the updated original base, since a squash merge leaves the prerequisite's commits outside its history, then retarget it back, check that its diff no longer contains the prerequisite, and lift the hold.
-  When the fix touches code the reviewed change introduces, it cannot land on the base: land only the preparatory part first and make the fix itself in the reviewed change.
-  Link the pull request with kind `pr`.
-  Close the finding as resolved once the prerequisite is merged, or, when it carried only the preparatory part, once the fix in the reviewed change is verified.
+- `before-this-change`: first look at the pull requests the finding already links.
+  When it is unclear which of them is the prerequisite, for example after the route changed, ask the user before doing anything else.
+  When one is the prerequisite, check its state instead of opening another: report it while it is open or was closed without merging, and leave the finding open for the user to decide; once it is merged finish and close the finding as below.
+  Only when none is the prerequisite, make the fix on its own branch from the reviewed change's base and open a pull request for it.
+  When the fix touches code the reviewed change introduces, it cannot land on the base: put only the preparatory part there and make the fix itself in the reviewed change.
+  Link the pull request with kind `pr`, and tell the user the reviewed change depends on it.
+  Close the finding as resolved once that pull request is merged and, when it carried only the preparatory part, the fix in the reviewed change is verified.
+  Until then keep at least one of its occurrences open, since resolving the last one closes the finding.
 - `follow-up-pr`: start a subagent, if your host has one, to make the fix on its own branch and open a follow-up pull request; otherwise do it yourself after the reviewed change, never inside it.
   Link the pull request with kind `pr`, and close the finding as resolved only once that pull request is merged.
 
 Opening an issue or a pull request is outward-facing.
 Do it when the user asked for these findings to be fixed or authorized it in the session; otherwise ask once.
+The reviewed change is a diff with a description, whether it arrived as a pull request, a branch, a patch or a commit.
+Never change its pull request, branch or commits beyond the fixes themselves: no draft state, base, rebase, labels or reviewers.
 Anyone may set `acceptedFix`, `recommendedFix` or `route` through update_finding, including you on the user's request or when working alone.
 
 ## Apply and verify
@@ -38,8 +42,9 @@ When commits are part of the requested workflow, keep one coherent issue per com
 
 Re-read the latest finding before every update. Use update_finding with its expectedRevision; retain existing IDs and unrelated entries when replacing arrays.
 
+For a `before-this-change` finding, a verified fix is not complete until its prerequisite pull request is merged.
 For a complete verified fix, append its commit links and an agent assessment documenting verification, and set state:closed plus closure:{reason:resolved,explanation:"What changed and how it was checked"} in the same update. Include every fix commit, not just the last one. Preserve verdict, reportedAt, the user note and existing evidence/work links. Never create a human assessment.
-For partial work, append links and verification details while leaving the finding open. Resolve the occurrences actually checked with update_occurrence, preserving their links and history; unaddressed occurrences remain open. The finding can also be explicitly resolved independently of occurrence state. Occurrence bookkeeping is not a prerequisite for closing a verified finding or reporting its fixed event.
+For partial work, append links and verification details while leaving the finding open. Resolve the occurrences actually checked, except the last open one of a `before-this-change` finding that may not close yet under its route, with update_occurrence, preserving their links and history; unaddressed occurrences remain open. The finding can also be explicitly resolved independently of occurrence state. Occurrence bookkeeping is not a prerequisite for closing a verified finding or reporting its fixed event.
 A duplicate should be consolidated into one canonical finding with its occurrences; superseded originals are history, not additional resolved fixes. Do not close unrelated findings merely because they belonged to an old verification group.
 If a write conflicts, re-read and reconcile it. If a response is lost, read the saved record before retrying so links and assessments are not duplicated. A successful code fix with failed bookkeeping is incomplete; retry the record update and report any remaining failure.
 

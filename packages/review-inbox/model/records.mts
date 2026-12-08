@@ -69,7 +69,7 @@ export interface Fix {
   /** Markdown with inline code or a diff fence. */
   description: string;
 }
-/** Where the work for a finding lands: a pull request the reviewed change stacks on, the reviewed change itself, a follow-up pull request, or an issue. */
+/** Where the work for a finding lands: a pull request that merges before the reviewed change, the reviewed change itself, a follow-up pull request, or an issue. */
 export const ROUTES = ["before-this-change", "this-change", "follow-up-pr", "issue"] as const;
 export type Route = (typeof ROUTES)[number];
 export type FindingVerdict = "undecided" | "accepted" | "invalid" | "tolerated";
