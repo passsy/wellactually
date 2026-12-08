@@ -22,7 +22,7 @@ test("release promotion updates the shared catalog without recreating a Codex ov
     const files = [
       catalog, "scripts/version.mjs", "package.json", "package-lock.json",
       "packages/connector/package.json", ".claude-plugin/plugin.json",
-      ".codex-plugin/plugin.json", "opencode/package.json",
+      ".codex-plugin/plugin.json",
     ];
     for (const file of files) {
       fs.mkdirSync(path.dirname(path.join(fixture, file)), { recursive: true });

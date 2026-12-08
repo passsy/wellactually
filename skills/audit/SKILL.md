@@ -90,7 +90,7 @@ The tool names are in every block of advice and in the agent's list of tools, so
 ## OpenCode
 
 - Setup: OpenCode loads the plugin when an `opencode.json` or `opencode.jsonc` names `wellactually` under `plugin` or `plugins`: the global one in `~/.config/opencode/`, or the project's, at its root or in its `.opencode` folder.
-  It is installed with `opencode plugin add 'github:passsy/wellactually#path:opencode'`.
+  It is installed with `opencode plugin add wellactually`, which needs OpenCode 2.
   OpenCode starts the hook with `node`, which needs Node 20 or newer on the PATH.
 - Conversations: a SQLite database, `~/.local/share/opencode/opencode.db` (or under `$XDG_DATA_HOME`).
   Open it with `sqlite3 -readonly`, and query only the session tables below: the others hold the user's credentials.
