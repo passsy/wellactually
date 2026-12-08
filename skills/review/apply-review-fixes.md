@@ -16,17 +16,17 @@ Then act on the finding's `route`:
 - `issue`: open an issue in the repository where the defect lives, the reviewed one or upstream, that names the defect, its locations and the chosen fix.
   Link it on the finding with kind `issue` and leave the finding open.
   Do not change code for it.
-- `before-this-change`: make the fix on its own branch from the reviewed change's base and open a pull request for it, then rebase the reviewed change onto that branch.
-  When the reviewed change already has an open pull request, retarget it to the new branch so its diff leaves out the prerequisite, and hold it as a draft so it cannot merge into the prerequisite.
-  Once the prerequisite merges, replay only the reviewed change's own commits onto the updated original base, since a squash merge leaves the prerequisite's commits outside its history, then retarget it back, check that its diff no longer contains the prerequisite, and lift the hold.
-  When the fix touches code the reviewed change introduces, it cannot land on the base: land only the preparatory part first and make the fix itself in the reviewed change.
-  Link the pull request with kind `pr`.
-  Close the finding as resolved once the prerequisite is merged, or, when it carried only the preparatory part, once the fix in the reviewed change is verified.
+- `before-this-change`: make the fix on its own branch from the reviewed change's base and open a pull request for it.
+  When the fix touches code the reviewed change introduces, it cannot land on the base: put only the preparatory part there and make the fix itself in the reviewed change.
+  Link the pull request with kind `pr`, and tell the user the reviewed change depends on it.
+  Close the finding as resolved once that pull request is merged, or, when it carried only the preparatory part, once the fix in the reviewed change is verified.
 - `follow-up-pr`: start a subagent, if your host has one, to make the fix on its own branch and open a follow-up pull request; otherwise do it yourself after the reviewed change, never inside it.
   Link the pull request with kind `pr`, and close the finding as resolved only once that pull request is merged.
 
 Opening an issue or a pull request is outward-facing.
 Do it when the user asked for these findings to be fixed or authorized it in the session; otherwise ask once.
+The reviewed change is a diff with a description, whether it arrived as a pull request, a branch, a patch or a commit.
+Never change its pull request, branch or commits beyond the fixes themselves: no draft state, base, rebase, labels or reviewers.
 Anyone may set `acceptedFix`, `recommendedFix` or `route` through update_finding, including you on the user's request or when working alone.
 
 ## Apply and verify
