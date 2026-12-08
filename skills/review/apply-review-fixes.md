@@ -16,9 +16,10 @@ Then act on the finding's `route`:
 - `issue`: open an issue in the repository where the defect lives, the reviewed one or upstream, that names the defect, its locations and the chosen fix.
   Link it on the finding with kind `issue` and leave the finding open.
   Do not change code for it.
-- `before-this-change`: when the finding already links a prerequisite pull request, check its state instead: report it while it is open or was closed without merging, and leave the finding open for the user to decide; once it is merged finish and close the finding as below.
-  Otherwise make the fix on its own branch from the reviewed change's base and open a pull request for it.
-  When it is unclear which linked pull request is the prerequisite, for example after the route changed, ask the user.
+- `before-this-change`: first look at the pull requests the finding already links.
+  When it is unclear which of them is the prerequisite, for example after the route changed, ask the user before doing anything else.
+  When one is the prerequisite, check its state instead of opening another: report it while it is open or was closed without merging, and leave the finding open for the user to decide; once it is merged finish and close the finding as below.
+  Only when none is the prerequisite, make the fix on its own branch from the reviewed change's base and open a pull request for it.
   When the fix touches code the reviewed change introduces, it cannot land on the base: put only the preparatory part there and make the fix itself in the reviewed change.
   Link the pull request with kind `pr`, and tell the user the reviewed change depends on it.
   Close the finding as resolved once that pull request is merged and, when it carried only the preparatory part, the fix in the reviewed change is verified.
