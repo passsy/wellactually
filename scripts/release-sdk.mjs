@@ -29,7 +29,8 @@ const sameVersions = (where, found) => {
   if (found.join() !== versions.join()) throw new Error(`${where} names ${found.join(", ") || "no versions"}, packages/detector-api/src has ${versions.join(", ")}`);
 };
 const byNumber = (a, b) => Number(a.slice(1)) - Number(b.slice(1));
-const manifestVersions = (manifest, suffix = "") => Object.keys(JSON.parse(fs.readFileSync(path.join(root, manifest), "utf8")).exports).map((key) => key.match(new RegExp(`^\\./(v\\d+)${suffix}$`))?.[1]).filter(Boolean).sort(byNumber);
+// A `null` export blocks its path, so it does not count as one.
+const manifestVersions = (manifest, suffix = "") => Object.entries(JSON.parse(fs.readFileSync(path.join(root, manifest), "utf8")).exports).filter(([, target]) => target !== null).map(([key]) => key.match(new RegExp(`^\\./(v\\d+)${suffix}$`))?.[1]).filter(Boolean).sort(byNumber);
 sameVersions("packages/detector-sdk/src", fs.readdirSync(path.join(root, "packages/detector-sdk/src")).filter((name) => /^v\d+\.ts$/.test(name)).map((name) => name.slice(0, -3)).sort(byNumber));
 sameVersions("The exports of packages/detector-api/package.json", manifestVersions("packages/detector-api/package.json"));
 sameVersions("The exports of packages/detector-sdk/package.json", manifestVersions("packages/detector-sdk/package.json"));
