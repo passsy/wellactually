@@ -104,10 +104,9 @@ async function reportReviews(): Promise<void> {
   try { await reportPendingReviewSuggestions(); } catch { /* What could not be sent stays on disk and goes out next time. */ }
 }
 
-/** Downloads the advisory board, then sends the review reports that a sync sends. */
+/** Downloads the advisory board and sends the review reports alongside, so a stalled detection upload in the sync does not hold them back. */
 async function syncAndReport(): ReturnType<typeof sync> {
-  const result = await sync();
-  await reportReviews();
+  const [result] = await Promise.all([sync(), reportReviews()]);
   return result;
 }
 
