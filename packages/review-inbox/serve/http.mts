@@ -284,7 +284,7 @@ let version: string | null | undefined;
 function installedVersion(): string | null {
   if (version === undefined) {
     version = null;
-    // Beside the bundle in a release; three levels up in the source tree. Read
+    // Beside the bundle in a release; two levels up, the npm workspace, in the source tree. Read
     // the moment the server starts rather than on first ask, because by the
     // time an update has deleted this install there is nothing left to read
     // — and a server that cannot say its version is treated as the oldest.

@@ -34,8 +34,9 @@ export function currentWorkspace(): Workspace {
  * Walks up from where it started, because the answer has to come from the
  * directory the host chose rather than from wherever git eventually leads.
  * Whichever marker appears first decides: history means a checkout someone
- * works in, a plugin manifest means an installation. This repository has both
- * at its root, so working on the plugins themselves still counts as a project.
+ * works in, a plugin manifest means an installation. This repository keeps its history
+ * at the root above packages/plugin, so working on the plugin from the root
+ * still counts as a project.
  */
 export function isPluginInstall(dir: string): boolean {
   let current = resolve(dir);

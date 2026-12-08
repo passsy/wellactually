@@ -15,6 +15,11 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    # The npm workspace and its lockfile live in packages/.
+    working-directory: packages
+
 concurrency:
   group: npm-detector-sdk-release
   cancel-in-progress: false
@@ -60,8 +65,8 @@ jobs:
         with:
           name: wellactually-detector-sdk-release
           path: |
-            .artifacts/detector-sdk/*.tgz
-            .artifacts/detector-sdk/pack.json
+            packages/.artifacts/detector-sdk/*.tgz
+            packages/.artifacts/detector-sdk/pack.json
           include-hidden-files: true
           if-no-files-found: error
 
@@ -84,7 +89,7 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: wellactually-detector-sdk-release
-          path: .artifacts/detector-sdk
+          path: packages/.artifacts/detector-sdk
       - name: Stage the tested SDK archive without installing or running it
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -92,6 +97,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: wellactually-detector-sdk-stage
-          path: .artifacts/detector-sdk/stage.json
+          path: packages/.artifacts/detector-sdk/stage.json
           include-hidden-files: true
           if-no-files-found: ignore

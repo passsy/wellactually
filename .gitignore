@@ -1,13 +1,12 @@
 node_modules
 *.tsbuildinfo
 .DS_Store
-evaluator/output
+packages/evaluator/output
 packages/review-inbox/web/dist
-.artifacts/
+packages/.artifacts/
 # Prebuilt install payloads are published to npm, never committed to Git.
-/dist/
-/opencode/dist/
-/opencode/skills/
-/skills/review/scripts/*.mjs
+/packages/plugin/dist/
+/packages/plugin/opencode/
+/packages/plugin/skills/review/scripts/*.mjs
 # Written by scripts/embed-sdk.mjs before every typecheck, test, build and package.
 /packages/core/src/build/sdk-source.generated.ts

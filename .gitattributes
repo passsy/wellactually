@@ -1,2 +1,2 @@
-dist/** linguist-generated
-opencode/dist/** linguist-generated
+packages/plugin/dist/** linguist-generated
+packages/plugin/opencode/** linguist-generated

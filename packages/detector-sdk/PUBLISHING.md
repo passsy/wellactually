@@ -58,7 +58,7 @@ Both CLI staging and Actions staging still need human 2FA approval to publish.
 
 ## Local packaging and testing
 
-From the repository root:
+From `packages/`, the npm workspace:
 
 ```sh
 npm ci --ignore-scripts
@@ -68,8 +68,8 @@ npm run test:package:sdk
 ```
 
 The version is an example; choose a new exact version for a release. If omitted,
-local packaging uses `packages/detector-sdk/package.json`, not the plugin version.
-Output is ignored `.artifacts/detector-sdk/`: compiled `package/`, npm tarball,
+local packaging uses `detector-sdk/package.json`, not the plugin version.
+Output is ignored `packages/.artifacts/detector-sdk/`: compiled `package/`, npm tarball,
 and npm's `pack.json` with its SHA-512 integrity. No Git branch or manifest is
 rewritten. Declaration generation must succeed; missing transitive public types
 are caught by a clean consumer's type-check with library checking enabled.
@@ -114,7 +114,7 @@ dependency for additional obligations; collecting notices is not a license audit
 5. Download the original release artifact into a fresh directory and verify
    public metadata and tarball bytes against its `pack.json`, using
    `verifyPublishedPackage` from `scripts/verify-package.mjs` as in the
-   [plugin release guide](../connector/PUBLISHING.md#4-verify-publication-and-optionally-invite-testers).
+   [plugin release guide](../plugin/PUBLISHING.md#4-verify-publication-and-optionally-invite-testers).
    Substitute artifact name `wellactually-detector-sdk-release`. Do not rebuild
    to manufacture a new expected integrity. Only announce after this succeeds.
 6. Users install an exact candidate with
