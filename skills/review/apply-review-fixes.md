@@ -17,8 +17,8 @@ Then act on the finding's `route`:
   Link it on the finding with kind `issue` and leave the finding open.
   Do not change code for it.
 - `before-this-change`: when the finding already links a prerequisite pull request, check its state instead: report it while it is open or was closed without merging, and leave the finding open for the user to decide; once it is merged finish and close the finding as below.
-  When it is unclear which linked pull request is the prerequisite, for example after the route changed, ask the user.
   Otherwise make the fix on its own branch from the reviewed change's base and open a pull request for it.
+  When it is unclear which linked pull request is the prerequisite, for example after the route changed, ask the user.
   When the fix touches code the reviewed change introduces, it cannot land on the base: put only the preparatory part there and make the fix itself in the reviewed change.
   Link the pull request with kind `pr`, and tell the user the reviewed change depends on it.
   Close the finding as resolved once that pull request is merged and, when it carried only the preparatory part, the fix in the reviewed change is verified.
