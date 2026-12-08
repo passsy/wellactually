@@ -39,6 +39,7 @@ When commits are part of the requested workflow, keep one coherent issue per com
 
 Re-read the latest finding before every update. Use update_finding with its expectedRevision; retain existing IDs and unrelated entries when replacing arrays.
 
+For a `before-this-change` finding, a verified fix is not complete until its prerequisite pull request is merged.
 For a complete verified fix, append its commit links and an agent assessment documenting verification, and set state:closed plus closure:{reason:resolved,explanation:"What changed and how it was checked"} in the same update. Include every fix commit, not just the last one. Preserve verdict, reportedAt, the user note and existing evidence/work links. Never create a human assessment.
 For partial work, append links and verification details while leaving the finding open. Resolve the occurrences actually checked, except the last open one while a `before-this-change` prerequisite is unmerged, with update_occurrence, preserving their links and history; unaddressed occurrences remain open. The finding can also be explicitly resolved independently of occurrence state. Occurrence bookkeeping is not a prerequisite for closing a verified finding or reporting its fixed event.
 A duplicate should be consolidated into one canonical finding with its occurrences; superseded originals are history, not additional resolved fixes. Do not close unrelated findings merely because they belonged to an old verification group.
