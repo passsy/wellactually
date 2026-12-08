@@ -24,13 +24,17 @@ const versions = fs
   .map((name) => name.slice(0, -3))
   .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 const newest = versions.at(-1);
-// The workspace's re-exports must name the same versions, or an import that works here fails in the published package, or the other way round.
-const sdkManifest = JSON.parse(fs.readFileSync(path.join(root, "packages/detector-sdk/package.json"), "utf8"));
-for (const version of versions) {
-  if (!fs.existsSync(path.join(root, `packages/detector-sdk/src/${version}.ts`)) || !sdkManifest.exports[`./${version}`] || !sdkManifest.exports[`./${version}/test`]) {
-    throw new Error(`packages/detector-api has ${version}.ts: add packages/detector-sdk/src/${version}.ts and its exports to packages/detector-sdk/package.json`);
-  }
-}
+// Every place that names the API versions must name the same ones, or an import that works here fails in the published package, or the other way round.
+const sameVersions = (where, found) => {
+  if (found.join() !== versions.join()) throw new Error(`${where} names ${found.join(", ") || "no versions"}, packages/detector-api/src has ${versions.join(", ")}`);
+};
+const byNumber = (a, b) => Number(a.slice(1)) - Number(b.slice(1));
+// A `null`, `false` or empty export target blocks its path, so it does not count as one.
+const manifestVersions = (manifest, suffix = "") => Object.entries(JSON.parse(fs.readFileSync(path.join(root, manifest), "utf8")).exports).filter(([, target]) => target).map(([key]) => key.match(new RegExp(`^\\./(v\\d+)${suffix}$`))?.[1]).filter(Boolean).sort(byNumber);
+sameVersions("packages/detector-sdk/src", fs.readdirSync(path.join(root, "packages/detector-sdk/src")).filter((name) => /^v\d+\.ts$/.test(name)).map((name) => name.slice(0, -3)).sort(byNumber));
+sameVersions("The exports of packages/detector-api/package.json", manifestVersions("packages/detector-api/package.json"));
+sameVersions("The exports of packages/detector-sdk/package.json", manifestVersions("packages/detector-sdk/package.json"));
+sameVersions("The test exports of packages/detector-sdk/package.json", manifestVersions("packages/detector-sdk/package.json", "/test"));
 const write = (relative, content) => fs.writeFileSync(path.join(target, relative), content.endsWith("\n") ? content : `${content}\n`);
 
 // The code. `test.mjs` carries the builder and the isolate; esbuild stays a dependency, because it is a native binary.
