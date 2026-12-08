@@ -21,7 +21,10 @@ The description explains the shared defect and remedy. Multiple linked rules can
 `fixes` are alternative code changes, each `{description}` in Markdown with inline code or a diff fence, e.g. "Use a `for` loop starting at index 1" and "Use an iterator".
 Fixes get the ids F1, F2, … in order, so `recommendedFix: "F2"` can name the best one in the same call.
 Change `recommendedFix` whenever a better fix comes up, adding that fix first if it is new.
-`route` says where the work lands: `this-change` (fix it before this change merges), `follow-up-pr` (a separate pull request after it) or `issue` (track it).
+`route` says where the work lands: `before-this-change` (a separate pull request that merges first, with this change stacked on it), `this-change` (fix it before this change merges), `follow-up-pr` (a separate pull request after it) or `issue` (track it, in this repository or upstream where the defect lives, such as a dependency).
+Pick `before-this-change` when the fix can land on the base without the reviewed change and doing it there keeps the reviewed diff small, such as a refactor of existing code.
+When the defect is in code this change introduces, use `this-change`, and name any preparatory refactor in the fix.
+When it must be fixed before the next release, whatever the route, add the tag `before-release`.
 Set route on nearly every finding.
 Choose it by what the change should carry, not by the scope tag: a pre-existing defect the change makes worse can belong in this change, and an introduced nit can be worth only an issue.
 Opening an issue or a follow-up is a route, never a fix.

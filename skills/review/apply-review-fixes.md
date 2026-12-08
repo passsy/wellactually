@@ -13,9 +13,15 @@ Confirm the current source and the full linked principle advice with get_princip
 Work on the finding's `acceptedFix`, else its `recommendedFix`, else your own choice, and honor the user's note over all of them.
 Then act on the finding's `route`:
 - `this-change` or no route: fix it in the reviewed change, as below.
-- `issue`: open an issue in the reviewed repository that names the defect, its locations and the chosen fix.
+- `issue`: open an issue in the repository where the defect lives, the reviewed one or upstream, that names the defect, its locations and the chosen fix.
   Link it on the finding with kind `issue` and leave the finding open.
   Do not change code for it.
+- `before-this-change`: make the fix on its own branch from the reviewed change's base and open a pull request for it, then rebase the reviewed change onto that branch.
+  When the reviewed change already has an open pull request, retarget it to the new branch so its diff leaves out the prerequisite, and hold it as a draft so it cannot merge into the prerequisite.
+  Once the prerequisite merges, replay only the reviewed change's own commits onto the updated original base, since a squash merge leaves the prerequisite's commits outside its history, then retarget it back, check that its diff no longer contains the prerequisite, and lift the hold.
+  When the fix touches code the reviewed change introduces, it cannot land on the base: land only the preparatory part first and make the fix itself in the reviewed change.
+  Link the pull request with kind `pr`.
+  Close the finding as resolved once the prerequisite is merged, or, when it carried only the preparatory part, once the fix in the reviewed change is verified.
 - `follow-up-pr`: start a subagent, if your host has one, to make the fix on its own branch and open a follow-up pull request; otherwise do it yourself after the reviewed change, never inside it.
   Link the pull request with kind `pr`, and close the finding as resolved only once that pull request is merged.
 

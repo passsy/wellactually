@@ -63,7 +63,8 @@ Use the `acceptedFix`, else the `recommendedFix`, as the remedy, with its inline
 With no fix chosen, offer the alternatives briefly, best first.
 Leave out alternatives the user did not choose once an `acceptedFix` exists.
 The `route` tells the author whether it blocks this pull request.
-For `follow-up-pr` say it can land in a follow-up pull request, and for `issue` say it does not block and link the issue once it exists.
+For `before-this-change` say it blocks this pull request and should land first in its own pull request, which this one then builds on.
+For `follow-up-pr` say it can land in a follow-up pull request, and for `issue` say it does not block and link the issue once it exists, upstream ones included.
 Say nothing for `this-change`, which is what a review comment means anyway.
 
 ```markdown

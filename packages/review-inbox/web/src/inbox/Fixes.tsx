@@ -8,9 +8,10 @@ import { State } from "../shared/chips.tsx";
 
 /** What each route costs, so the choice reads as a consequence and not a label. */
 const MEANS: Record<Route, string> = {
+  "before-this-change": "Own PR first, this one stacks on it",
   "this-change": "Blocks the merge",
   "follow-up-pr": "Right after merge, own branch",
-  issue: "Tracked, not scheduled",
+  issue: "Tracked here or upstream, not scheduled",
 };
 
 /**
@@ -190,7 +191,7 @@ export function Fixes({
                   type="button"
                   variant="ghost"
                   // The held-tag tone: the one way this page already says "picked".
-                  className={`h-auto flex-col items-start gap-0 px-3 py-2 text-left ${picked ? "bg-todo/12 text-todo hover:bg-todo/20 hover:text-todo" : ""}`}
+                  className={`h-auto flex-col items-start gap-0 whitespace-normal px-3 py-2 text-left ${picked ? "bg-todo/12 text-todo hover:bg-todo/20 hover:text-todo" : ""}`}
                   aria-pressed={picked}
                   aria-label={label}
                   aria-describedby={`${ids}-${route}`}
