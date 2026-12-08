@@ -19,7 +19,7 @@ Then act on the finding's `route`:
 - `before-this-change`: make the fix on its own branch from the reviewed change's base and open a pull request for it.
   When the fix touches code the reviewed change introduces, it cannot land on the base: put only the preparatory part there and make the fix itself in the reviewed change.
   Link the pull request with kind `pr`, and tell the user the reviewed change depends on it.
-  Close the finding as resolved once that pull request is merged, or, when it carried only the preparatory part, once the fix in the reviewed change is verified.
+  Close the finding as resolved once that pull request is merged and, when it carried only the preparatory part, the fix in the reviewed change is verified.
 - `follow-up-pr`: start a subagent, if your host has one, to make the fix on its own branch and open a follow-up pull request; otherwise do it yourself after the reviewed change, never inside it.
   Link the pull request with kind `pr`, and close the finding as resolved only once that pull request is merged.
 
