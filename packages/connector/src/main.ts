@@ -47,6 +47,7 @@ import { serveDesktop } from "../../review-inbox/serve/desktop.mts";
 import { main as findingsServer } from "../../review-inbox/serve/server.mts";
 import { type Agent, checkForUpdate, updateNotice } from "./update.ts";
 import { finishDeviceLogin, logout, RegistryError, reportDetections, startDeviceLogin, sync, whoami, type DraftResult } from "../../board/src/registry/client.ts";
+import { reportPendingReviewSuggestions } from "../../review-inbox/report/review-reports.mts";
 
 const HELP = `wellactually: author principles and run your advisory board
 
@@ -98,6 +99,17 @@ Every authoring command takes --json.
 On a CI runner or a cloud agent, set WELLACTUALLY_TOKEN to a token created on your
 advisory board on the website instead of signing in, and run \`wellactually sync\` first.`;
 
+/** Sends what reviews suggested along with the detections. It is a courtesy to the authors, so it never fails a sync. */
+async function reportReviews(): Promise<void> {
+  try { await reportPendingReviewSuggestions(); } catch { /* What could not be sent stays on disk and goes out next time. */ }
+}
+
+/** Downloads the advisory board and sends the review reports alongside, so a stalled detection upload in the sync does not hold them back. */
+async function syncAndReport(): ReturnType<typeof sync> {
+  const [result] = await Promise.all([sync(), reportReviews()]);
+  return result;
+}
+
 /** Signs in through the browser and downloads the advisory board right away, so the next session does not wait for its own sync. */
 async function login(print: (data: unknown, rendered: string) => void): Promise<void> {
   const start = await startDeviceLogin();
@@ -105,7 +117,7 @@ async function login(print: (data: unknown, rendered: string) => void): Promise<
   const handle = await finishDeviceLogin(start);
   console.log(`Signed in as ${handle}.`);
   try {
-    const result = await sync();
+    const result = await syncAndReport();
     print(result, renderSync(result));
   } catch (error) {
     console.log(`Could not download your advisory board yet: ${error instanceof Error ? error.message : String(error)}`);
@@ -319,7 +331,7 @@ async function main(): Promise<number> {
       console.log(`${await whoami()} on ${readConfig().registry}${tokenFromEnvironment() ? ", with the token in WELLACTUALLY_TOKEN" : ""}`);
       return 0;
     case "sync": {
-      const result = await sync();
+      const result = await syncAndReport();
       print(result, renderSync(result));
       return 0;
     }
@@ -346,6 +358,7 @@ async function main(): Promise<number> {
     }
     case "report-detections":
       // Started by the hook in the background. A sync sends them as well.
+      await reportReviews();
       console.log(`Reported ${await reportDetections()} detections.`);
       return 0;
     case "stats": {

@@ -7,7 +7,7 @@ process.env.WELLACTUALLY_REVIEW_INBOX_HOME = fs.mkdtempSync(path.join(os.tmpdir(
 process.env.WELLACTUALLY_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "wa-report-config-"));
 const { claimReviewSession, claimReviewWork, completeReviewWork, beginVerification, getReviewSession, noteSuggestionDelivery } = await import("../../review-inbox/queues.mts");
 const { createFindingRecord, createOccurrence, updateFindingRecord, getFindingRecord, listOccurrences, updateOccurrence } = await import("../../review-inbox/crud.mts");
-const { reportPendingReviewSuggestions, reviewActivityEvents, REVIEW_REPORT_MS } = await import("../../board/src/registry/review-reports.ts");
+const { reportPendingReviewSuggestions, reviewActivityEvents, REVIEW_REPORT_MS } = await import("../../review-inbox/report/review-reports.mts");
 const { writeConfig } = await import("../../board/src/board.ts");
 const registry = "https://example.invalid";
 const a = "a".repeat(64), b = "b".repeat(64);
