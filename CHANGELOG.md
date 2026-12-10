@@ -3,6 +3,16 @@
 What changed for people who use the Well Actually plugin, newest first.
 The version is the one of the npm package `wellactually`, which every agent installs.
 
+## 0.15.0 (2026-12-10)
+
+- **New** Each finding can carry several ways to fix it, and you accept one in the review card or the inbox, or add your own with **+ Add a fix** [#56](https://github.com/passsy/wellactually/pull/56)
+- **New** Each finding says when to address it: before this change in its own pull request, in this change, in a follow-up pull request, or as an issue, which may live upstream [#56](https://github.com/passsy/wellactually/pull/56), [#58](https://github.com/passsy/wellactually/pull/58)
+- Applying review fixes never touches the reviewed pull request: no draft state, base, rebase, labels or reviewers [#65](https://github.com/passsy/wellactually/pull/65)
+- OpenCode and pi install only from npm; installs from a clone of this repository are gone [#62](https://github.com/passsy/wellactually/pull/62)
+- **Fix** The plugin knows its own version again, so the update notice stops offering the version you already run [#57](https://github.com/passsy/wellactually/pull/57)
+
+[diff v0.14.0...v0.15.0](https://github.com/passsy/wellactually/compare/v0.14.0...v0.15.0)
+
 ## 0.14.0 (2026-12-02)
 
 - **New** `npx wellactually@latest install` installs or updates the plugin in Claude Code, Codex, OpenCode and pi and signs you in [#51](https://github.com/passsy/wellactually/pull/51)
