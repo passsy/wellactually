@@ -3,6 +3,14 @@
 What changed for people who use the Well Actually plugin, newest first.
 The version is the one of the npm package `wellactually`, which every agent installs.
 
+## 0.15.1 (2026-12-14)
+
+- **Fix** Reviewers see the format of every finding field, so findings with fixes are no longer rejected and lost [#67](https://github.com/passsy/wellactually/pull/67)
+- **Fix** A rejected finding names the field and value that is wrong, and the review warns when a reviewer finished without saving it [#67](https://github.com/passsy/wellactually/pull/67)
+- **Fix** Reviewers are told when a file goes on after the lines they read [#67](https://github.com/passsy/wellactually/pull/67)
+
+[diff v0.15.0...v0.15.1](https://github.com/passsy/wellactually/compare/v0.15.0...v0.15.1)
+
 ## 0.15.0 (2026-12-10)
 
 - **New** Each finding can carry several ways to fix it, and you accept one in the review card or the inbox, or add your own with **+ Add a fix** [#56](https://github.com/passsy/wellactually/pull/56)
