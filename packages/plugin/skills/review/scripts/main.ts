@@ -1,6 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runReviewer, runWorkerPool, serveReviewer, serveVerification } from "./reviewer-runtime.ts";
+import { runReviewer, runWorkerPool, serveReviewer, serveVerification, unsavedFindings } from "./reviewer-runtime.ts";
 import { parseArgs } from "node:util";
 import { readLockfile, readConfig } from "../../../../board/src/board.ts";
 import { sync } from "../../../../board/src/registry/client.ts";
@@ -44,7 +44,9 @@ No --git/--patch means a snapshot of selected current files, not a change agains
     if (!values.model || !values.effort || (verification && !values["proof-sandbox"])) throw new Error("Worker pools require --model, --effort and proof pools need --proof-sandbox matching host policy");
     const code = await runWorkerPool(dir, fileURLToPath(import.meta.url), values.model, values.effort, verification, values["proof-sandbox"], values.provider);
     if (code !== 0) return code;
-    checkReview(dir, verification ? "verify" : "review"); return 0;
+    checkReview(dir, verification ? "verify" : "review");
+    if (!verification) for (const warning of unsavedFindings(dir)) process.stderr.write(`Warning: ${warning}\n`);
+    return 0;
   }
   if (values["reviewer-server"]) { await serveReviewer(values["reviewer-server"], values.job ?? "all"); return 0; }
   if (values["verification-server"]) { await serveVerification(values["verification-server"], values.job ?? "verification-worker-1"); return 0; }
@@ -52,7 +54,9 @@ No --git/--patch means a snapshot of selected current files, not a change agains
   if (values["run-reviewer"]) { if (!values.model || !values.effort) throw new Error("--run-reviewer requires the coordinator's --model and --effort"); return runReviewer(values["run-reviewer"], values.job ?? "all", fileURLToPath(import.meta.url), values.model, values.effort, false, "workspace-write", undefined, values.provider); }
   if (values.check) {
     const result = checkReview(values.check, values.stage ?? "verify");
-    print(result, `Review ${result.stage} is complete: ${result.jobs} jobs, ${result.units} units, ${result.candidates} candidates.`); return 0;
+    // The items are complete, so this cannot fail the gate without leaving the review stuck: the coordinator saves what was lost.
+    const unsaved: string[] = result.stage === "review" ? unsavedFindings(values.check) : [];
+    print(unsaved.length ? { ...result, unsaved } : result, `Review ${result.stage} is complete: ${result.jobs} jobs, ${result.units} units, ${result.candidates} candidates.${unsaved.map(warning => `\nWarning: ${warning}`).join("")}`); return 0;
   }
   if (values.route) { const result = routeReview(values.route, values.budget ? parseBudget(values.budget) : undefined); print(result, renderRoute(result)); return 0; }
   if (values.sets) { const result = buildSets(values.sets); print(result, renderSets(result)); return 0; }

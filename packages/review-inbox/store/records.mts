@@ -10,11 +10,14 @@ import type {
 import type { Finding } from "../model/types.mts";
 import { locked } from "./lock.mts";
 import type { TargetPaths } from "./paths.mts";
-import { InputError } from "../validate.mts";
+import { InputError, received } from "../validate.mts";
 
-export function validId(id: string): string {
+/** `field` names where the id was passed: a finding carries several ids, and the caller has to know which one to correct. */
+export function validId(id: string, field = "id"): string {
   if (!/^[A-Za-z][A-Za-z0-9_-]{0,127}$/.test(id))
-    throw new InputError("Invalid record id");
+    throw new InputError(
+      `Invalid record id in ${field}: ${received(id)}. Expected an id such as "F1": a letter, then letters, digits, "_" or "-"`,
+    );
   return id;
 }
 export const recordId = (prefix: string): string =>

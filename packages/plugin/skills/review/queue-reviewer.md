@@ -24,9 +24,17 @@ Compare the change against task.md: each deviation from the brief or its stated 
 Raise independent concrete defects.
 For kind principle, load only the claimed full advice with get_principle, read it completely, derive questions and inspect source/assertions to answer them.
 Detector hits in plan.json are hypotheses to confirm or dismiss.
-Do not limit review to blockers; keep supported P3/P4 advice.
+Do not limit review to blockers; keep supported p3/p4 advice.
 
-As soon as an issue is established, call create_finding with finding:{title,description,rules:[{id}],priority,tags,fixes,recommendedFix,route,evidence:[{kind:"source",polarity:"supports",description,artifacts:[]}]} and a stable idempotencyKey `<item id>:<index>`. The gateway supplies the run, source and unit.
+As soon as an issue is established, call create_finding with finding:{title,description,rules:[{id}],priority,tags,fixes:[{description}],recommendedFix,route,evidence:[{kind:"source",polarity:"supports",description,artifacts:[]}]} and a stable idempotencyKey `<item id>:<index>`.
+The gateway supplies the run, source and unit.
+`priority` is lowercase: `p0`, `p1`, `p2`, `p3` or `p4`.
+`fixes` are alternative code changes, each `{description}` in Markdown, and get the ids F1, F2, … in order.
+`recommendedFix` is the id of the best one, such as `"F1"`, never the fix in words; leave it out when no fix stands out.
+`route` is `before-this-change`, `this-change`, `follow-up-pr` or `issue`.
+Leave out every other id; the store assigns them.
+If create_finding is rejected, the finding is not saved: correct the field the error names and retry with the same idempotencyKey.
+A finding that still cannot be saved is an unresolved limit: name it in limits and use limited, never followed or not_applicable.
 Record independently addressable instances with create_occurrence and occurrence:{findingId,title,description?,locations:[{file,line,endLine?,note?}]}. Several ranges can jointly describe one defect. Use a stable occurrence idempotencyKey or query list_occurrences before retrying creation after lease recovery.
 Source discoveries have no linked rules.
 If your principle raises an issue you already filed for another item, call attach_finding with its id instead of filing it again.

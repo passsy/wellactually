@@ -2,8 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
+import { z } from "zod";
 import { fileURLToPath } from "node:url";
-import { reviewerAccess, runWorkerPool, claudeWorkerArgs } from "../skills/review/scripts/reviewer-runtime.ts";
+import { reviewerAccess, reviewerRecordTools, runReviewer, runWorkerPool, claudeWorkerArgs, unsavedFindings } from "../skills/review/scripts/reviewer-runtime.ts";
 import { claimReviewSession, getReviewSession } from "../../review-inbox/queues.mts";
 
 describe("reviewer capability boundary", () => {
@@ -92,6 +93,58 @@ describe("reviewer capability boundary", () => {
     expect(() => access.read("outside")).toThrow();
     expect(access.verdict({ job: "all", verdicts: [], outside: [] })).toBe("Coverage saved");
     expect(fs.existsSync(path.join(review, "verdicts/all.json"))).toBe(true);
+  });
+  test("a read that stops before the end of a file says where to read on", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "reviewer-read-"));
+    const source = path.join(root, "source"), review = path.join(root, "review");
+    fs.mkdirSync(source); fs.mkdirSync(path.join(review, "agents/reviewer-all"), { recursive: true });
+    fs.writeFileSync(path.join(review, "plan.json"), JSON.stringify({ root: source, target: {}, principles: [] }));
+    fs.writeFileSync(path.join(review, "jobs.json"), JSON.stringify([{ id: "all", principles: [], parts: [] }]));
+    fs.writeFileSync(path.join(review, "tracking.json"), JSON.stringify({ target: "local", run: "r" }));
+    // Longer than the default count, as generated instructions are.
+    fs.writeFileSync(path.join(review, "agents/reviewer-all/INSTRUCTIONS.md"), Array.from({ length: 235 }, (_, i) => `line ${i + 1}`).join("\n") + "\n");
+    const access = reviewerAccess(review, "all");
+    const first = access.read("agents/reviewer-all/INSTRUCTIONS.md").split("\n");
+    expect(first.slice(-2)).toEqual(["200: line 200", "[Lines 1-200 of 235. Read on with start 201.]"]);
+    expect(access.read("agents/reviewer-all/INSTRUCTIONS.md", 201).split("\n").at(-2)).toBe("235: line 235");
+    expect(access.read("agents/reviewer-all/INSTRUCTIONS.md", 201)).not.toContain("Read on");
+  });
+  test("the gateway declares the finding fields a reviewer would otherwise guess", () => {
+    const create = z.object({ ...reviewerRecordTools().find(([name]) => name === "create_finding")![1] } as Record<string, z.ZodType>);
+    const finding = { title: "T", description: "D", rules: [{ id: "passsy/a-rule" }], tags: ["introduced"], fixes: [{ description: "Do X" }], recommendedFix: "F1", route: "this-change", evidence: [{ kind: "source", polarity: "supports", description: "x", artifacts: [] }] };
+    expect(create.safeParse({ finding: { ...finding, priority: "p2" }, idempotencyKey: "source:1" }).success).toBe(true);
+    const rejected = create.safeParse({ finding: { ...finding, priority: "P2" }, idempotencyKey: "source:1" });
+    expect(rejected.error!.issues.map(issue => issue.path.join("."))).toEqual(["finding.priority"]);
+    expect(create.safeParse({ finding: { ...finding, fixes: ["Do X"] }, idempotencyKey: "source:1" }).success).toBe(false);
+    expect(JSON.stringify(z.toJSONSchema(create))).toContain("Id of the fix you would pick");
+  });
+  test("a rejected create_finding keeps its arguments, and completing the item without saving it is reported", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wa-unsaved-")), source = path.join(dir, "project"), bin = path.join(dir, "bin");
+    fs.mkdirSync(source); fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(dir, "tracking.json"), JSON.stringify({ repo: source, target: "test", session: "s" }));
+    fs.writeFileSync(path.join(dir, "plan.json"), JSON.stringify({ root: source }));
+    fs.writeFileSync(path.join(dir, "jobs.json"), JSON.stringify([{ id: "one", queue: "all", set: null, parts: [], principles: [] }]));
+    fs.mkdirSync(path.join(dir, "agents/reviewer-one"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "agents/reviewer-one/INSTRUCTIONS.md"), "Test worker");
+    const call = (tool: string, args: unknown, error?: string) => ({ type: "item.completed", item: { type: "mcp_tool_call", tool, server: "review", arguments: args, status: error ? "failed" : "completed", result: { isError: Boolean(error), content: [{ type: "text", text: error ?? "{}" }] } } });
+    const lost = { finding: { title: "Lost", recommendedFix: "Use the shared button" }, idempotencyKey: "source:1" };
+    const events = [
+      // Saved on the retry: not lost.
+      call("create_finding", { finding: { title: "Kept", priority: "P2" }, idempotencyKey: "a:1" }, "priority must be one of p0, p1, p2, p3, p4"),
+      call("create_finding", { finding: { title: "Kept", priority: "p2" }, idempotencyKey: "a:1" }),
+      call("complete_review_work", { item: "passsy/a-rule", claim: "t", result: {} }),
+      // Given up on: the item is complete and the finding is nowhere.
+      call("create_finding", lost, 'Invalid record id in recommendedFix: "Use the shared button"'),
+      call("complete_review_work", { item: "source", claim: "t", result: {} }),
+    ];
+    fs.writeFileSync(path.join(bin, "codex"), `#!${process.execPath}\nfor (const event of ${JSON.stringify(events)}) console.log(JSON.stringify(event));\n`, { mode: 0o755 });
+    const previous = process.env.PATH; process.env.PATH = bin + path.delimiter + previous;
+    try { await runReviewer(dir, "one", "/unused-script", "test", "medium"); } finally { process.env.PATH = previous; }
+    const audit = fs.readFileSync(path.join(dir, "agents/reviewer-one/tool-audit.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line));
+    expect(audit.map(event => event.arguments)).toEqual([events[0]!.item.arguments, undefined, undefined, lost, undefined]);
+    expect(unsavedFindings(dir)).toEqual([
+      'reviewer-one completed source after 1 rejected create_finding call and saved no finding afterwards. Last error: Invalid record id in recommendedFix: "Use the shared button". The rejected arguments are in agents/reviewer-one/tool-audit.jsonl',
+    ]);
   });
   test("searches source without rg on the PATH", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "reviewer-search-"));

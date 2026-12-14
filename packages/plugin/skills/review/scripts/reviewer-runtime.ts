@@ -41,6 +41,13 @@ function searchFiles(query: string, target: string): string {
   return out.join("\n").slice(0, 40000);
 }
 
+/** One field of a record tool as the Findings core declares it, so a gateway states the same formats as the store enforces. */
+const recordSchema = (name: string, field: string): z.ZodType<Record<string, unknown>> =>
+  zodSchema((toolNamed(name)!.inputSchema as any).properties[field]) as z.ZodType<Record<string, unknown>>;
+
+/** The record tools whose rejected arguments are worth keeping: a finding or occurrence that was never saved exists nowhere else. */
+const WRITING_RECORD_TOOLS = ["create_finding", "update_finding", "create_occurrence", "update_occurrence"];
+
 /** A capability boundary: no command strings, generic writes, registry mutations or other agents. */
 export function reviewerAccess(dir: string, jobId: string) {
   dir = fs.realpathSync(dir);
@@ -66,7 +73,13 @@ export function reviewerAccess(dir: string, jobId: string) {
       const file = readable.has(relative) ? canonical : sourcePath(input);
       if (readable.has(relative) && !contained(dir, file)) throw new Error("Artifact symlink escapes review directory");
       if (fs.statSync(file).size > 2_000_000) throw new Error("File is too large");
-      return fs.readFileSync(file, "utf8").split("\n").slice(start - 1, start - 1 + count).map((line, i) => `${start + i}: ${line}`).join("\n");
+      const text: string = fs.readFileSync(file, "utf8");
+      const lines: string[] = text.split("\n");
+      const total: number = text.endsWith("\n") ? lines.length - 1 : lines.length;
+      const end: number = start - 1 + count;
+      const shown: string = lines.slice(start - 1, end).map((line, i) => `${start + i}: ${line}`).join("\n");
+      // A reader that stops at the default count must learn that the file goes on, or it acts on half its instructions.
+      return end < total ? `${shown}\n[Lines ${start}-${end} of ${total}. Read on with start ${end + 1}.]` : shown;
     },
     search(query: string, input = "."): string {
       const target = sourcePath(input);
@@ -152,6 +165,22 @@ export function reviewerAccess(dir: string, jobId: string) {
   };
 }
 
+/**
+ * The record tools of a reviewer, with the fields as the Findings core declares them.
+ * A reviewer learns a field's format from nowhere else: that priority is lowercase, and that recommendedFix is a fix id and not the fix in words.
+ */
+export function reviewerRecordTools() {
+  return [
+    ["create_finding",{finding:recordSchema("create_finding","finding"),prefix:z.string().regex(/^[A-Za-z]$/).optional(),idempotencyKey:z.string()}],
+    ["get_finding",{id:z.string()}],
+    ["update_finding",{id:z.string(),expectedRevision:z.number().int(),patch:recordSchema("update_finding","patch")}],
+    ["create_occurrence",{occurrence:recordSchema("create_occurrence","occurrence"),prefix:z.string().regex(/^[A-Za-z]$/).optional(),idempotencyKey:z.string().optional()}],
+    ["get_occurrence",{id:z.string()}],
+    ["list_occurrences",{findingId:z.string()}],
+    ["update_occurrence",{id:z.string(),expectedRevision:z.number().int(),patch:recordSchema("update_occurrence","patch")}],
+  ] as const;
+}
+
 export async function serveReviewer(dir: string, job: string): Promise<void> {
   const access = reviewerAccess(dir, job);
   const server = new McpServer({ name: "wellactually-reviewer", version: "1.0.0" });
@@ -160,16 +189,7 @@ export async function serveReviewer(dir: string, job: string): Promise<void> {
   server.registerTool("search_source", { inputSchema: { query: z.string(), path: z.string().optional() } }, async args => reply(access.search(args.query, args.path)));
   server.registerTool("read_before", { inputSchema: { path: z.string() } }, async args => reply(access.before(args.path)));
   server.registerTool("get_principle", { inputSchema: { id: z.string() } }, async args => reply(access.principle(args.id)));
-  const data = z.record(z.string(),z.unknown());
-  for (const [name,inputSchema] of [
-    ["create_finding",{finding:data,prefix:z.string().regex(/^[A-Za-z]$/).optional(),idempotencyKey:z.string()}],
-    ["get_finding",{id:z.string()}],
-    ["update_finding",{id:z.string(),expectedRevision:z.number().int(),patch:data}],
-    ["create_occurrence",{occurrence:data,prefix:z.string().regex(/^[A-Za-z]$/).optional(),idempotencyKey:z.string().optional()}],
-    ["get_occurrence",{id:z.string()}],
-    ["list_occurrences",{findingId:z.string()}],
-    ["update_occurrence",{id:z.string(),expectedRevision:z.number().int(),patch:data}],
-  ] as const) server.registerTool(name,{inputSchema},async (input: Record<string,unknown>)=>reply(access.recordTool(name,input)));
+  for (const [name,inputSchema] of reviewerRecordTools()) server.registerTool(name,{description:`${toolNamed(name)!.description} The gateway supplies repo, target and a finding's origins.`,inputSchema},async (input: Record<string,unknown>)=>reply(access.recordTool(name,input)));
   server.registerTool("claim_review_work", { inputSchema: {} }, async () => reply(access.claim()));
   server.registerTool("attach_finding", { inputSchema: { id: z.string() } }, async args => reply(access.attach(args.id)));
   server.registerTool("complete_review_work", { inputSchema: { item: z.string(), claim: z.string(), result: z.record(z.string(), z.unknown()) } }, async args => reply(access.complete(args.item, args.claim, args.result)));
@@ -210,8 +230,7 @@ export async function serveVerification(dir: string, worker: string): Promise<vo
   const active = () => getReviewSession(args, plan.root).queues.find(q => q.id === "verification")?.items.find(i => !i.completed && !i.blocked && i.claim?.worker === worker && Date.parse(i.claim.until) > Date.now());
   server.registerTool("claim_review_work", { inputSchema: {} }, async () => reply(claimReviewWork(args, plan.root)));
   const assigned = (id: string) => { const item=active(); if(!item?.findings?.includes(id)) throw new Error("Finding is outside the claimed issue"); return getFindingRecord({...args,id},plan.root); };
-  const schema = (name:string,field:string) => zodSchema((toolNamed(name)!.inputSchema as any).properties[field]) as z.ZodType<Record<string,unknown>>;
-  const findingPatch=schema("update_finding","patch"), occurrenceData=schema("create_occurrence","occurrence"), occurrencePatch=schema("update_occurrence","patch");
+  const findingPatch=recordSchema("update_finding","patch"), occurrenceData=recordSchema("create_occurrence","occurrence"), occurrencePatch=recordSchema("update_occurrence","patch");
   server.registerTool("list_findings",{inputSchema:{}},async()=>{const item=active();if(!item)throw new Error("Claim an issue first");return reply(listFindingRecords({...args,run:tracking.run},plan.root).filter(f=>item.findings!.includes(f.id)));});
   server.registerTool("get_finding",{inputSchema:{id:z.string()}},async({id})=>reply(assigned(id)));
   server.registerTool("update_finding",{inputSchema:{id:z.string(),expectedRevision:z.number().int(),patch:findingPatch}},async input=>{assigned(input.id);if(["verdict","reportedAt","origins","metadata","note"].some(k=>k in input.patch)||(input.patch.assessments as any[]??[]).some(a=>a.authorType==="human"))throw new Error("Proof workers cannot change provenance or human notes/assessments");return reply(updateFindingRecord({...input,...args,patch:proofs.record(input.patch)},plan.root));});
@@ -290,7 +309,8 @@ export async function runReviewer(dir: string, job: string, script: string, mode
             }
           }
           // Audit capabilities and outcomes without creating another advice/findings store.
-          const record = { at: new Date().toISOString(), type: event.type, ...(event.thread_id ? { thread: event.thread_id } : {}), ...(["error", "turn.failed"].includes(event.type) ? { error: String(event.message ?? event.error?.message ?? event.error ?? "Unspecified CLI failure").slice(0, 2000) } : {}), ...(item ? { tool: item.tool, server: item.server, kind: item.type, status: item.status, error: failure, ...(item.tool === "read_text" ? { path: item.arguments?.path } : {}), ...(item.arguments?.item ? { item: item.arguments.item } : {}), ...(item.type === "agent_message" ? { text: item.text } : {}) } : {}), ...(event.usage ? { usage: event.usage } : {}), ...(event.duration_ms !== undefined ? { duration_ms: event.duration_ms } : {}), ...(event.total_cost_usd !== undefined ? { total_cost_usd: event.total_cost_usd } : {}) };
+          // A rejected record write is the exception: its arguments are kept, because the finding they describe was saved nowhere.
+          const record = { at: new Date().toISOString(), type: event.type, ...(event.thread_id ? { thread: event.thread_id } : {}), ...(["error", "turn.failed"].includes(event.type) ? { error: String(event.message ?? event.error?.message ?? event.error ?? "Unspecified CLI failure").slice(0, 2000) } : {}), ...(item ? { tool: item.tool, server: item.server, kind: item.type, status: item.status, error: failure, ...(item.tool === "read_text" ? { path: item.arguments?.path } : {}), ...(item.arguments?.item ? { item: item.arguments.item } : {}), ...(failure && WRITING_RECORD_TOOLS.includes(item.tool) ? { arguments: item.arguments } : {}), ...(item.type === "agent_message" ? { text: item.text } : {}) } : {}), ...(event.usage ? { usage: event.usage } : {}), ...(event.duration_ms !== undefined ? { duration_ms: event.duration_ms } : {}), ...(event.total_cost_usd !== undefined ? { total_cost_usd: event.total_cost_usd } : {}) };
           const serialized = JSON.stringify(record) + "\n";
           audit.write(serialized); process.stdout.write(serialized);
           }
@@ -316,6 +336,34 @@ export const SANDBOXED_HOST = "The worker CLI could not start inside the host sa
 export function failureKind(events: { type?: string; error?: unknown }[]): "blocked" | "transient" {
   const errors = events.filter(e => e.error).map(e => typeof e.error === "string" ? e.error : JSON.stringify(e.error)).join("\n");
   return /possible cybersecurity risk|content was flagged|safeguard|safety.{0,30}(reject|block)|policy.{0,30}(reject|violation)|permission.{0,80}denied|auto mode classifier|create unsafe agents|tool use was rejected|user doesn't want to proceed/i.test(errors) ? "blocked" : "transient";
+}
+
+/**
+ * Items a reviewer completed although the server had rejected its last create_finding there.
+ * Such an item counts as covered, so nothing else tells the coordinator that an established issue was dropped.
+ */
+export function unsavedFindings(dir: string): string[] {
+  const agents: string = path.join(dir, "agents");
+  if (!fs.existsSync(agents)) return [];
+  const unsaved: string[] = [];
+  for (const folder of fs.readdirSync(agents).filter(name => name.startsWith("reviewer-")).sort()) {
+    // The audits of crashed attempts stay beside the live one, and the items they completed stay completed.
+    for (const name of fs.readdirSync(path.join(agents, folder)).filter(each => each.startsWith("tool-audit.jsonl")).sort()) {
+      let rejected: string[] = [];
+      for (const line of fs.readFileSync(path.join(agents, folder, name), "utf8").split("\n").filter(Boolean)) {
+        let event: { tool?: string; status?: string; error?: unknown; item?: string };
+        try { event = JSON.parse(line); } catch { continue; /* A killed worker can leave half a line. */ }
+        if (event.tool === "create_finding" && event.error) rejected.push(String(event.error));
+        // Saving the finding on a retry, or attaching the issue another item filed, settles the rejection.
+        else if ((event.tool === "create_finding" || event.tool === "attach_finding") && event.status === "completed" && !event.error) rejected = [];
+        else if (event.tool === "complete_review_work" && event.status === "completed" && !event.error) {
+          if (rejected.length) unsaved.push(`${folder} completed ${event.item} after ${rejected.length} rejected create_finding ${rejected.length === 1 ? "call" : "calls"} and saved no finding afterwards. Last error: ${rejected.at(-1)}. The rejected arguments are in agents/${folder}/${name}`);
+          rejected = [];
+        }
+      }
+    }
+  }
+  return unsaved;
 }
 
 /** Restart ordinary dead workers in fresh contexts; never replay a safeguard-rejected item. */

@@ -128,6 +128,12 @@ export function optionalArray(input: Json, field: string): unknown[] {
   return value;
 }
 
+/** What the caller sent, cut short so a pasted paragraph does not bury the rule it broke. */
+export function received(value: unknown): string {
+  const long: boolean = typeof value === "string" && value.length > 80;
+  return describe(long ? `${(value as string).slice(0, 80)}…` : value);
+}
+
 function list(values: readonly string[]): string {
   return values.map((value) => `"${value}"`).join(", ");
 }

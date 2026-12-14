@@ -1144,6 +1144,26 @@ test("a finding carries alternative fixes, one recommended and one accepted fix 
     ),
   ).toThrow("route must be one of");
 
+  // A fix in words where its id belongs is refused by field and value, so the caller knows which of a finding's ids to correct.
+  expect(() =>
+    updateFindingRecord(
+      { ...at, id: created.id, expectedRevision: cleared.revision, patch: { recommendedFix: "Use the shared button" } },
+      at.repo,
+    ),
+  ).toThrow('Invalid record id in recommendedFix: "Use the shared button"');
+  expect(() =>
+    updateFindingRecord(
+      { ...at, id: created.id, expectedRevision: cleared.revision, patch: { fixes: [{ id: "1", description: "x" }] } },
+      at.repo,
+    ),
+  ).toThrow('Invalid record id in fixes.id: "1"');
+  expect(() =>
+    updateFindingRecord(
+      { ...at, id: created.id, expectedRevision: cleared.revision, patch: { priority: "P2" } },
+      at.repo,
+    ),
+  ).toThrow('priority must be one of p0, p1, p2, p3, p4, got "P2"');
+
   const update = CRUD_TOOLS.find((t) => t.name === "update_finding")!;
   expect(
     zodSchema(update.inputSchema).safeParse({

@@ -35,7 +35,7 @@ import {
 } from "./store/records.mts";
 import { upsertRegistry } from "./store/registry.mts";
 import { captureAt } from "./model/context.mts";
-import { InputError, requireObject, str } from "./validate.mts";
+import { InputError, received, requireObject, str } from "./validate.mts";
 
 type Json = Record<string, unknown>;
 const now = (): string => new Date().toISOString();
@@ -51,7 +51,9 @@ const enumValue = <T extends string>(
   name: string,
 ): T => {
   if (typeof value !== "string" || !values.includes(value as T))
-    throw new InputError(`${name} must be one of ${values.join(", ")}`);
+    throw new InputError(
+      `${name} must be one of ${values.join(", ")}, got ${received(value)}`,
+    );
   return value as T;
 };
 const strings = (raw: unknown, name: string): string[] => {
@@ -76,13 +78,15 @@ function optionalText(args: Json, key: string): string | undefined {
     throw new InputError(`${key} must be a string`);
   return args[key] as string;
 }
-function identified(args: Json, prefix: string): string {
-  return args.id === undefined ? recordId(prefix) : validId(str(args, "id"));
+function identified(args: Json, prefix: string, field: string): string {
+  return args.id === undefined
+    ? recordId(prefix)
+    : validId(str(args, "id"), field);
 }
 function links(value: unknown): RecordLink[] {
   return array(value, (entry) => {
     const result: RecordLink = {
-      id: identified(entry, "L"),
+      id: identified(entry, "L", "links.id"),
       kind: str(entry, "kind"),
     };
     for (const key of ["url", "commit", "description"] as const)
@@ -109,7 +113,8 @@ function rules(value: unknown): RuleLink[] {
 }
 function fixes(value: unknown): Fix[] {
   const given = array(value, (entry) => ({
-    id: entry.id === undefined ? undefined : validId(str(entry, "id")),
+    id:
+      entry.id === undefined ? undefined : validId(str(entry, "id"), "fixes.id"),
     description: str(entry, "description"),
   }));
   // Short ids so recommendedFix and acceptedFix can name a fix in the same call.
@@ -118,7 +123,7 @@ function fixes(value: unknown): Fix[] {
 }
 function evidence(value: unknown): EvidenceEntry[] {
   return array(value, (entry) => ({
-    id: identified(entry, "E"),
+    id: identified(entry, "E", "evidence.id"),
     kind: enumValue(
       entry.kind,
       ["source", "reasoning", "test"],
@@ -135,7 +140,7 @@ function evidence(value: unknown): EvidenceEntry[] {
       ? {}
       : {
           occurrenceIds: strings(entry.occurrenceIds, "occurrenceIds").map(
-            validId,
+            (id) => validId(id, "evidence.occurrenceIds"),
           ),
         }),
   }));
@@ -146,7 +151,7 @@ function assessments(value: unknown): Assessment[] {
     if (!Number.isFinite(Date.parse(at)))
       throw new InputError("Assessment at must be a timestamp");
     return {
-      id: identified(entry, "A"),
+      id: identified(entry, "A", "assessments.id"),
       author: str(entry, "author"),
       authorType: enumValue(entry.authorType, ["human", "agent"], "authorType"),
       conclusion: str(entry, "conclusion"),
@@ -168,7 +173,7 @@ function closure(value: unknown): Closure {
       ? {}
       : {
           supersededBy: strings(entry.supersededBy, "supersededBy").map(
-            validId,
+            (id) => validId(id, "closure.supersededBy"),
           ),
         }),
   };
@@ -357,7 +362,7 @@ function apply<T extends FindingRecord | OccurrenceRecord>(
       case "recommendedFix":
       case "acceptedFix":
         if (value === null) delete (result as FindingRecord)[key];
-        else (result as FindingRecord)[key] = validId(str(patch, key));
+        else (result as FindingRecord)[key] = validId(str(patch, key), key);
         break;
       case "route":
         if (value === null) delete (result as FindingRecord).route;
@@ -376,7 +381,7 @@ function apply<T extends FindingRecord | OccurrenceRecord>(
         (result as FindingRecord).metadata = requireObject(value);
         break;
       case "findingId":
-        (result as OccurrenceRecord).findingId = validId(str(patch, key));
+        (result as OccurrenceRecord).findingId = validId(str(patch, key), key);
         break;
       case "locations":
         (result as OccurrenceRecord).locations = array(value, (entry) => {
